@@ -37,6 +37,11 @@ import {
 //     <dialog data-ui--overlay-target="content">…</dialog>
 //   </div>
 //
+// A layer whose content computes `--ui-overlay: scrim` -- a Dropdown or Popover sheet below sm,
+// over its dimmed ::backdrop -- treats a press outside it as a press on that scrim. A popover's
+// ::backdrop is painted but never hit-tested, so without this a tap meant to close the sheet would
+// also follow the link under it.
+//
 // Events: ui--overlay:opened, ui--overlay:closed, ui--overlay:dismiss (cancelable -- calling
 // preventDefault() on it keeps the overlay open; detail.reason names the gesture as "escape",
 // "outside" or "programmatic", so a listener can refuse one and allow the rest).
@@ -87,6 +92,9 @@ export default class extends Controller {
     this.onHintKeydown = this.dismissHintOnEscape.bind(this)
     this.onFallbackKeydown = this.dismissFallbackOnEscape.bind(this)
     this.onFallbackFocusOut = this.dismissFallbackOnFocusOut.bind(this)
+    this.onScrimPress = this.takeScrimPress.bind(this)
+    this.onScrimClick = this.takeScrimClick.bind(this)
+    this.onScrimRelease = () => setTimeout(() => this.stopTakingScrimClick())
   }
 
   connect() {
@@ -198,6 +206,7 @@ export default class extends Controller {
     if (this.modeValue === "hint" && this.dismissibleValue) {
       document.addEventListener("keydown", this.onHintKeydown, true)
     }
+    if (this.modeValue === "layer") document.addEventListener("pointerdown", this.onScrimPress, true)
 
     this.dispatch("opened")
   }
@@ -260,6 +269,7 @@ export default class extends Controller {
     this.shown = false
     this.setExpanded(false)
     this.stopHintEscape()
+    this.stopTakingScrimPress()
     // Cleared now, when hiding starts, not once the exit animation finishes: a dismissal that
     // calls hide() directly -- Escape, a backdrop click, a light dismiss recovering into a real
     // close -- never touches openValue itself, so leaving this until finish() means open() during
@@ -309,6 +319,7 @@ export default class extends Controller {
     if (this.hasBackdropTarget) presence.reset(this.backdropTarget)
     this.setExpanded(false)
     this.stopHintEscape()
+    this.stopTakingScrimPress()
     this.finish()
   }
 
@@ -353,6 +364,7 @@ export default class extends Controller {
     this.escapePressed = false
     clearTimeout(this.escapeTimer)
     this.stopHintEscape()
+    this.stopTakingScrimPress()
     this.stopWatchingForLostFocus()
 
     if (this.hasContentTarget) {
@@ -521,6 +533,53 @@ export default class extends Controller {
 
   stopHintEscape() {
     document.removeEventListener("keydown", this.onHintKeydown, true)
+  }
+
+  stopTakingScrimPress() {
+    document.removeEventListener("pointerdown", this.onScrimPress, true)
+  }
+
+  // The second named exception to "no document-level listener", for the same reason as the first:
+  // there is no element to bind to. A layer's ::backdrop paints a scrim the hit test never sees, so
+  // a press on it lands on whatever is underneath. While this layer is open and computes
+  // --ui-overlay: scrim, a press outside it is the scrim's: it moves no focus, reaches no handler
+  // on the page, and the click it becomes is swallowed. The browser's light dismiss still sees the
+  // press and closes the layer as it would; on the trigger, which the popover's `source` makes
+  // count as inside, the close is asked for here.
+  takeScrimPress(event) {
+    if (!this.shown || !this.hasContentTarget || !this.scrimmed) return
+
+    const content = this.contentTarget
+    if (content.contains(event.target)) return
+    // A layer opened above this one -- a toast, a nested popover rendered elsewhere -- is above
+    // the scrim too, and its presses are its own.
+    const layer = event.target.closest?.(":popover-open, dialog[open]")
+    if (layer && !layer.contains(content)) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    this.stopTakingScrimClick()
+    document.addEventListener("click", this.onScrimClick, true)
+    document.addEventListener("pointerup", this.onScrimRelease, { capture: true, once: true })
+    document.addEventListener("pointercancel", this.onScrimRelease, { capture: true, once: true })
+
+    if (this.triggerControl?.contains(event.target)) this.dismissFor("outside")
+  }
+
+  takeScrimClick(event) {
+    event.preventDefault()
+    event.stopPropagation()
+    this.stopTakingScrimClick()
+  }
+
+  stopTakingScrimClick() {
+    document.removeEventListener("click", this.onScrimClick, true)
+    document.removeEventListener("pointerup", this.onScrimRelease, true)
+    document.removeEventListener("pointercancel", this.onScrimRelease, true)
+  }
+
+  get scrimmed() {
+    return getComputedStyle(this.contentTarget).getPropertyValue("--ui-overlay").trim() === "scrim"
   }
 
   // Both of these run only where `popover` is unsupported and there is no light dismiss to

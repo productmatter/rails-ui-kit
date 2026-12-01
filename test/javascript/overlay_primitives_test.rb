@@ -59,13 +59,19 @@ class OverlayPrimitivesTest < ActiveSupport::TestCase
 
   # Turbo's own events are dispatched on the document and can only be heard there: the cache hook,
   # and turbo:morph, which is when a morphing refresh has just morphed the scroll lock off <body>.
-  # Neither is a dismissal listener, which is what this guard is about.
-  test 'the only document-level listeners are the Turbo hooks and the one named Escape exception' do
+  # Neither is a dismissal listener, which is what this guard is about. The two named exceptions:
+  # a hint's Escape, and a scrim's press -- a layer's ::backdrop is never hit-tested, so the press
+  # on it can only be heard at the document (takeScrimPress). Neither orders dismissals.
+  test 'the only document-level listeners are the Turbo hooks and the two named exceptions' do
     events = primitive_sources.flat_map { |source| source.scan(/document\.addEventListener\("([^"]+)"/).flatten }
 
-    assert_equal ['keydown', 'turbo:before-cache', 'turbo:before-cache', 'turbo:morph'].sort, events.sort,
+    expected = ['keydown', 'turbo:before-cache', 'turbo:before-cache', 'turbo:morph',
+                'pointerdown', 'click', 'pointerup', 'pointercancel']
+    assert_equal expected.sort, events.sort,
                  "document-level listeners are #{events.inspect}; dismissal ordering is the top layer's"
-    assert_includes read('controllers/overlay_controller.js'), 'document.addEventListener("keydown", this.onHintKeydown, true)'
+    overlay = read('controllers/overlay_controller.js')
+    assert_includes overlay, 'document.addEventListener("keydown", this.onHintKeydown, true)'
+    assert_includes overlay, 'document.addEventListener("pointerdown", this.onScrimPress, true)'
   end
 
   test 'neither primitive contains a focus trap' do

@@ -13,12 +13,15 @@
  * them, in and out.
  */
 
+/* The centred position reads its offsets from custom properties, so a utility can move it:
+   Ui::ModalComponent's sheet_on_phone: sets them below sm to rise from the bottom edge instead.
+   A stylesheet transform can't be overridden by a utility; the properties it reads can. */
 .modal-center-hidden {
-  transform: translateY(-50%) scale(0.95);
+  transform: translateY(var(--modal-center-from, -50%)) scale(var(--modal-center-scale, 0.95));
 }
 
 .modal-center-hidden[data-state="open"] {
-  transform: translateY(-50%) scale(1);
+  transform: translateY(var(--modal-center-to, -50%)) scale(1);
 }
 
 .modal-full-screen-hidden {
@@ -75,4 +78,22 @@
 
 .modal-bottom-full-hidden[data-state="open"] {
   transform: translateY(0);
+}
+
+/*
+ * Two signals a Dropdown or Popover with sheet_on_phone: sets below sm: ui--anchor stands aside
+ * while its floating element computes --ui-anchor: none, and ui--overlay takes a press outside a
+ * layer that computes --ui-overlay: scrim as a press on its dimmed ::backdrop. Registered as not
+ * inheriting, so a layer inside a sheet -- a Select's popup, say -- still positions and dismisses
+ * as its own.
+ */
+
+@property --ui-anchor {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --ui-overlay {
+  syntax: "*";
+  inherits: false;
 }

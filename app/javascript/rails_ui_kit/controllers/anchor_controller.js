@@ -10,6 +10,11 @@ import { computePosition, autoUpdate, flip, shift, offset, arrow } from "@floati
 //     <div data-ui--anchor-target="anchor"><button type="button">Options</button></div>
 //     <div data-ui--anchor-target="floating" class="absolute">…</div>
 //   </div>
+//
+// It stands aside while the floating element computes `--ui-anchor: none`: CSS has placed it
+// instead -- a Dropdown or Popover with sheet_on_phone:, which is a bottom sheet below sm. The
+// position it wrote inline is cleared then, and written again once the property stops applying,
+// so the breakpoint lives in the stylesheet alone and the sheet's utilities never fight it.
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 const STATIC_SIDE = { top: "bottom", right: "left", bottom: "top", left: "right" }
@@ -71,6 +76,8 @@ export default class extends Controller {
 
     const reference = this.reference
     const floating = this.floatingTarget
+    if (this.placedByCss(floating)) return this.release(floating)
+
     const arrowElement = this.hasArrowTarget ? this.arrowTarget : null
     const token = this.token
 
@@ -89,6 +96,23 @@ export default class extends Controller {
   }
 
   // --- private ---
+
+  // Read on every update, so a resize across the breakpoint -- which autoUpdate already reports --
+  // hands the element back and forth with nothing else watching.
+  placedByCss(floating) {
+    return getComputedStyle(floating).getPropertyValue("--ui-anchor").trim() === "none"
+  }
+
+  release(floating) {
+    // A computation still in flight belongs to the anchored layout and must not land on the sheet.
+    this.token = {}
+    floating.style.removeProperty("position")
+    floating.style.removeProperty("left")
+    floating.style.removeProperty("top")
+    if (this.matchWidthValue) floating.style.removeProperty("width")
+    delete floating.dataset.side
+    delete floating.dataset.align
+  }
 
   sync() {
     if (this.connected && this.activeValue && this.hasAnchorTarget && this.hasFloatingTarget) {

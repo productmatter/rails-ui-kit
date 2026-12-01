@@ -6,6 +6,7 @@ const MENU_ITEM = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitem
 // when the caller hasn't written the roles itself.
 const MENU_ITEM_CANDIDATE = 'a[href], button:not([disabled])'
 const ROVING_ITEM = "data-ui--roving-focus-target"
+const SHEET_HEADER = '[data-slot="dropdown-sheet-header"]'
 // Placement, offset and match-width lived on ui--dropdown itself before positioning moved
 // to ui--anchor. Markup written against that version still carries these attribute names.
 const LEGACY_ANCHOR_ATTRIBUTES = ["placement-value", "offset-value", "match-width-value"]
@@ -215,10 +216,13 @@ export default class extends Controller {
   prepareMenuItems() {
     if (this.kindValue !== "menu") return
 
-    let items = Array.from(this.contentTarget.querySelectorAll(MENU_ITEM))
+    // A sheet's close button (sheet_title:) is a menu item the kit wrote, not the caller's: it
+    // doesn't count as markup that already carries the roles.
+    const own = (item) => !item.closest(SHEET_HEADER)
+    let items = Array.from(this.contentTarget.querySelectorAll(MENU_ITEM)).filter(own)
 
     if (items.length === 0) {
-      items = Array.from(this.contentTarget.querySelectorAll(MENU_ITEM_CANDIDATE))
+      items = Array.from(this.contentTarget.querySelectorAll(MENU_ITEM_CANDIDATE)).filter(own)
       items.forEach(item => item.setAttribute("role", "menuitem"))
     }
 

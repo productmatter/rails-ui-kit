@@ -3,6 +3,7 @@
 module Ui
   class DropdownComponent < Ui::Base
     include Ui::Placement
+    include Ui::PhoneSheet
 
     KINDS = %i[menu dialog].freeze
 
@@ -30,8 +31,13 @@ module Ui
     }
 
     # content_classes: is kept for one release, merged the way with_panel(class:) is.
+    # sheet_on_phone: makes the panel a bottom sheet below sm (Ui::PhoneSheet); sheet_title: names it.
     def initialize(kind: :menu, placement: 'bottom-start', offset: 4, match_width: false, content_classes: nil, label: nil,
-                   **html_attributes)
+                   sheet_on_phone: false, sheet_title: nil, sheet_close_label: nil, **html_attributes)
+      initialize_sheet(sheet_on_phone, sheet_title, sheet_close_label)
+      both = label.present? && sheet_title
+      raise ArgumentError, "#{self.class.name}: label: and sheet_title: both name the panel; give it one of them." if both
+
       @kind = resolve_option(:kind, kind, KINDS, :menu)
       @placement = resolve_placement(placement, 'bottom-start')
       @offset = offset
@@ -73,7 +79,20 @@ module Ui
     end
 
     def panel_wrapper_classes
-      MERGER.merge([PANEL_CLASSES, @content_classes, token_list(@panel_class)].compact_blank.join(' '))
+      MERGER.merge([PANEL_CLASSES, sheet_classes, @content_classes, token_list(@panel_class)].compact_blank.join(' '))
+    end
+
+    # The sheet's title names the panel whenever there is one, as a sheet or not: aria-labelledby
+    # reads a referenced element even while it is display: none.
+    def panel_aria
+      sheet_title ? { labelledby: sheet_title_id } : { label: label }
+    end
+
+    # In a menu the close button is one of its items -- a menu owns nothing else -- and closing
+    # on activation is what a menu item already does.
+    def sheet_header_html
+      item = kind == :menu ? { role: 'menuitem', data: { 'ui--roving-focus-target': 'item' } } : {}
+      sheet_header(slot: 'dropdown-sheet-header', action: 'ui--dropdown#close', **item)
     end
   end
 end

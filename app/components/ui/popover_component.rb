@@ -3,6 +3,7 @@
 module Ui
   class PopoverComponent < Ui::Base
     include Ui::Placement
+    include Ui::PhoneSheet
 
     data_slot 'popover'
 
@@ -28,7 +29,10 @@ module Ui
     }
 
     # panel_classes: is kept for one release, merged the way with_panel(class:) is.
-    def initialize(placement: 'bottom', offset: 8, panel_classes: nil, **html_attributes)
+    # sheet_on_phone: makes the panel a bottom sheet below sm (Ui::PhoneSheet), sheet_title: its title row.
+    def initialize(placement: 'bottom', offset: 8, panel_classes: nil, sheet_on_phone: false, sheet_title: nil,
+                   sheet_close_label: nil, **html_attributes)
+      initialize_sheet(sheet_on_phone, sheet_title, sheet_close_label)
       @placement = resolve_placement(placement, 'bottom')
       @offset = offset
       @panel_classes = deprecated_class_keyword(:panel_classes, panel_classes, 'with_panel(class: ...)')
@@ -48,7 +52,11 @@ module Ui
     end
 
     def panel_wrapper_classes
-      MERGER.merge([PANEL_CLASSES, @panel_classes, token_list(@panel_class)].compact_blank.join(' '))
+      MERGER.merge([PANEL_CLASSES, sheet_classes, @panel_classes, token_list(@panel_class)].compact_blank.join(' '))
+    end
+
+    def sheet_header_html
+      sheet_header(slot: 'popover-sheet-header', action: 'ui--popover#close')
     end
   end
 end

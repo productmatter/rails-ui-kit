@@ -21,7 +21,7 @@
    end %>
 <% dialog_name = @position == :top_full ? { label: "Command palette" } : { labelledby: content.title_id, describedby: (content.description_id if content.description) }.compact %>
 <%= turbo_stream.update "modal" do %>
-  <%= render Ui::ModalComponent.new(position: @position, aria: dialog_name) do %>
+  <%= render Ui::ModalComponent.new(position: @position, sheet_on_phone: @sheet_on_phone, aria: dialog_name) do %>
     <%= render content do |modal| %>
 
       <%# ─── CENTER: Destructive confirmation ──────────────────────────────── %>

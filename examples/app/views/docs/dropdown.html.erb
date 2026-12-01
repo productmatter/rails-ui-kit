@@ -49,6 +49,16 @@
   <% end %>
 </div>
 
+<%# On a phone %>
+<h2 id="sheet-on-phone" class="text-base font-semibold mb-3">On a phone</h2>
+<p class="text-sm text-muted-foreground mb-3">
+  <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sheet_on_phone: true</code> makes the panel a bottom sheet below
+  Tailwind's <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sm</code> breakpoint: full width, docked to the window's foot
+  with a rounded top, clear of the home indicator, at most 85% of the screen tall and scrolling inside, over a dimmed page a tap
+  on which closes it. <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sheet_title:</code> adds a row the sheet alone shows —
+  the title, which names the panel, and a close button. From <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sm</code> up both
+  are the anchored panels above. <%= link_to "The sheet demo", sheet_demo_path, class: "text-primary underline" %> shows it at a phone's width.
+</p>
 <%# Usage %>
 <h2 class="text-base font-semibold mb-3">Usage</h2>
 <div class="rounded-lg overflow-hidden border border-border mb-8">
@@ -78,6 +88,9 @@
         ["offset",         "Integer", "4",             "Gap between trigger and content in pixels."],
         ["match_width",    "Boolean", "false",          "Makes the dropdown match the trigger's width."],
         ["label",          "String",  "nil",           "Accessible name for the floating content. Give every :dialog one."],
+        ["sheet_on_phone", "Boolean", "false",          "Below sm, the panel is a bottom sheet over a dimmed page; from sm up, unchanged. See On a phone."],
+        ["sheet_title",    "String",  "nil",           "The sheet's title row: the title and a close button, shown only as a sheet. Names the panel, so it replaces label:. Needs sheet_on_phone: true."],
+        ["sheet_close_label", "String", '"Close"',     "The sheet close button's accessible name (rails_ui_kit.sheet.close_label)."],
         ["class",          "String",  "nil",           "Merged onto the dropdown's root element, which wraps the trigger. Style the panel through the panel slot's class: instead."],
         ["content_classes","String",  "nil",           "Deprecated: pass the classes to with_panel(class:), which merges them the same way. Removed in 0.4.0."],
       ].each do |name, type, default, desc| %>
