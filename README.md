@@ -394,6 +394,10 @@ title row and close button that only the sheet shows; the title names the panel.
 is your theme's `sm`, and every class the option adds is `max-sm:`, so a `max-sm:` class of your
 own overrides the sheet and leaves the wider layout alone.
 
+A field inside a sheet needs 16px text on a phone (`size: :"2xl"`, or `text-base sm:text-sm`):
+iOS Safari zooms the page into any smaller field it focuses, and the zoomed sheet runs off the
+side of the screen. iOS moves the sheet up above the on-screen keyboard on its own.
+
 ### Triggering toasts
 
 A toast is one plain-data payload — `type`, `title`, `description`, `actions`, `duration`,

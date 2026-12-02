@@ -29,7 +29,9 @@
     <% d.with_panel(class: "w-56 p-3") do %>
       <label class="block text-sm">
         <span class="mb-1.5 block font-medium">Name contains</span>
-        <input type="text" class="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm">
+        <%# 16px below sm: iOS Safari zooms the page into a field with smaller text, and the zoomed
+            sheet runs off the side of the screen, its close button with it. %>
+        <input type="text" class="w-full rounded-md border border-input bg-background px-2 py-1.5 text-base sm:text-sm">
       </label>
       <%# A layer inside the sheet: its popup is anchored to the control, not docked, because the
           sheet's signals don't inherit. %>
