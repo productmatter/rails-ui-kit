@@ -68,15 +68,14 @@ module Ui
 
     POSITIONS = POSITION_CLASSES.keys.freeze
 
-    # sheet_on_phone: a centred dialog that is a bottom sheet below sm -- full width, docked to the
-    # window's foot with a rounded top, padded clear of the home indicator, rising from the edge --
-    # and the centred dialog from sm up. The rise moves the offsets modal-center-hidden's transform
-    # reads (components.css); every class here is max-sm:, so the breakpoint is the host's sm.
-    PHONE_SHEET_CLASSES = %w[
-      max-sm:[--modal-center-from:100%] max-sm:[--modal-center-to:0%] max-sm:[--modal-center-scale:1]
-      max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[90dvh]
-      max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0
-      max-sm:pb-[env(safe-area-inset-bottom)]
+    # sheet_on_phone: a centred dialog that is a bottom sheet below sm, in the same frame as a
+    # Dropdown's or Popover's (Ui::PhoneSheet::FRAME_CLASSES), and the centred dialog from sm up.
+    # The rise moves the offsets modal-center-hidden's transform reads (components.css). No bottom
+    # padding of its own: the home indicator is the content's to clear, as in every docked position
+    # (Ui::ModalContentComponent's footer does).
+    PHONE_SHEET_CLASSES = [
+      'max-sm:[--modal-center-from:100%] max-sm:[--modal-center-to:0%] max-sm:[--modal-center-scale:1]',
+      Ui::PhoneSheet::FRAME_CLASSES
     ].join(' ').freeze
 
     # Raised, when require_content_component is on, by a modal whose content isn't a

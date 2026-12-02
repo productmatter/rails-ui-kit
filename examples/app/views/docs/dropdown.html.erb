@@ -54,10 +54,12 @@
 <p class="text-sm text-muted-foreground mb-3">
   <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sheet_on_phone: true</code> makes the panel a bottom sheet below
   Tailwind's <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sm</code> breakpoint: full width, docked to the window's foot
-  with a rounded top, clear of the home indicator, at most 85% of the screen tall and scrolling inside, over a dimmed page a tap
+  with a rounded top, clear of the home indicator, at most 90% of the screen tall and scrolling inside, over a dimmed page a tap
   on which closes it. <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sheet_title:</code> adds a row the sheet alone shows —
   the title, which names the panel, and a close button. From <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sm</code> up both
   are the anchored panels above. <%= link_to "The sheet demo", sheet_demo_path, class: "text-primary underline" %> shows it at a phone's width.
+  To restyle the sheet, pass the same modifier: <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">with_panel(class: "max-sm:px-6")</code>
+  wins over the sheet's own side padding and leaves the anchored panel alone.
 </p>
 <%# Usage %>
 <h2 class="text-base font-semibold mb-3">Usage</h2>

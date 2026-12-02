@@ -179,7 +179,7 @@ module Ui
 
       assert_includes classes, 'max-sm:[--ui-anchor:none]'
       assert_includes classes, 'max-sm:bottom-0'
-      assert_includes classes, 'max-sm:backdrop:bg-black/40'
+      assert_includes classes, 'max-sm:backdrop:bg-black/50'
       # The caller's width and padding stay for sm and up; the sheet's own apply below it.
       assert_includes classes, 'w-72'
       assert_includes classes, 'p-1.5'

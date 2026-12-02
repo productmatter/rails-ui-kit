@@ -240,12 +240,25 @@ module Ui
       assert(added.all? { |name| name.start_with?('max-sm:') })
     end
 
+    # One sheet (ui-phone-sheet § Business rules, rule 1): the Modal's frame is the Dropdown's and
+    # Popover's, and the home indicator is the content's to clear, not the dialog's.
+    test "a modal sheet is in the same frame as a dropdown's, with no bottom padding of its own" do
+      render_inline(Ui::ModalComponent.new(sheet_on_phone: true)) { 'hello' }
+      classes = page.find('dialog', visible: :all)['class'].split
+
+      frame = Ui::PhoneSheet::FRAME_CLASSES.split
+      assert_empty frame - classes
+      assert_empty frame - Ui::PhoneSheet::SHEET_CLASSES.split
+      assert_includes frame, 'max-sm:rounded-t-xl'
+      refute(classes.any? { |name| name.include?('safe-area') }, 'the dialog pads for the home indicator')
+    end
+
     test "a caller's max-sm class wins over the sheet's own" do
       render_inline(Ui::ModalComponent.new(sheet_on_phone: true, class: 'max-sm:rounded-t-[22px]')) { 'hello' }
       classes = page.find('dialog', visible: :all)['class'].split
 
       assert_includes classes, 'max-sm:rounded-t-[22px]'
-      refute_includes classes, 'max-sm:rounded-t-2xl'
+      refute_includes classes, 'max-sm:rounded-t-xl'
     end
 
     test 'sheet_on_phone is for the centred dialog only' do
