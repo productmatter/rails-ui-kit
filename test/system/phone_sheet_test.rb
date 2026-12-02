@@ -179,6 +179,31 @@ class PhoneSheetTest < ApplicationSystemTestCase
     assert_operator box['width'], :<, page.evaluate_script('innerWidth')
   end
 
+  # Neither signal inherits, so a layer inside a sheet is still a layer of its own (ui-phone-sheet
+  # § Behavior, item 7): the Select's popup is anchored under its control, and a choice in it is a
+  # press inside the sheet, not one on the scrim.
+  test 'PS8: a select inside a sheet anchors its own popup, and choosing keeps the sheet open' do
+    resize_viewport_to(*PHONE)
+    visit sheet_demo_path
+    trigger = find('button', text: 'Sheet dialog')
+    trigger.click
+    panel = open_panel('dropdown')
+    assert_docked panel
+
+    control = panel.find("[role='combobox'][aria-label='Status']")
+    control.click
+    popup = panel.find("[data-ui--select-target='popup'][data-state='open']")
+    popup.synchronize { raise Capybara::ExpectationNotMet, 'popup not anchored' unless popup['data-side'] }
+    style = popup['style'].to_s
+    assert_match(/\bleft:/, style)
+    assert_match(/\btop:/, style)
+
+    popup.find("[role='option']", text: 'Closed').click
+    assert_equal 'Closed', control.text
+    assert_expanded 'true', trigger
+    assert_docked panel
+  end
+
   private
 
   def open_panel(component)

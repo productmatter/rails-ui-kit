@@ -31,6 +31,12 @@
         <span class="mb-1.5 block font-medium">Name contains</span>
         <input type="text" class="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm">
       </label>
+      <%# A layer inside the sheet: its popup is anchored to the control, not docked, because the
+          sheet's signals don't inherit. %>
+      <div class="mt-3">
+        <%= render Ui::SelectComponent.new(name: "filter[status]", options: [["Any status", "any"], ["Open", "open"], ["Closed", "closed"]],
+                                           selected: "any", aria: { label: "Status" }) %>
+      </div>
     <% end %>
   <% end %>
 
