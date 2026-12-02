@@ -31,9 +31,9 @@ themes the kit by redefining variables, not by overriding components.
 | `Ui::TextareaComponent` | — | A native `<textarea>`, styled and sized like Input |
 | `Ui::LabelComponent` | — | A native `<label>`, dimmed when its control is disabled; Field renders one for you |
 | `Ui::ButtonComponent` | — | Six variants × four sizes; renders `<a>` when given `href:`, and a disabled link is inert without JavaScript |
-| `Ui::ModalComponent` | `ui--modal` | A modal dialog that opens when rendered, driven by Turbo Streams and Frames, with an unsaved-changes guard ([guide](docs/guides/modal-and-turbo.md)) |
-| `Ui::DropdownComponent` | `ui--dropdown` | An anchored menu (`kind: :menu`, the WAI-ARIA menu button pattern) or panel (`kind: :dialog`) |
-| `Ui::PopoverComponent` | `ui--popover` | A click-triggered anchored panel for rich content, closed by clicking outside or Escape |
+| `Ui::ModalComponent` | `ui--modal` | A modal dialog that opens when rendered, driven by Turbo Streams and Frames, with an unsaved-changes guard ([guide](docs/guides/modal-and-turbo.md)); `sheet_on_phone: true` docks a centred one to the bottom edge below `sm` |
+| `Ui::DropdownComponent` | `ui--dropdown` | An anchored menu (`kind: :menu`, the WAI-ARIA menu button pattern) or panel (`kind: :dialog`); `sheet_on_phone: true` makes it a bottom sheet below `sm` |
+| `Ui::PopoverComponent` | `ui--popover` | A click-triggered anchored panel for rich content, closed by clicking outside or Escape; `sheet_on_phone: true` makes it a bottom sheet below `sm` |
 | `Ui::TooltipComponent` | `ui--tooltip` | A text hint on hover and focus, exposed through `aria-describedby` |
 | `Ui::ConfirmDialogComponent` | `ui--dialog` | A native `<dialog>` confirmation that returns a Promise, and answers every `data-turbo-confirm` |
 | `Ui::ToastComponent` | `ui--toast` | An auto-dismissing notification, announced to screen readers, sendable from a Turbo Stream |
@@ -55,9 +55,9 @@ The docs app's Primitives pages document each value and event.
 
 | Identifier | What it does |
 |---|---|
-| `ui--overlay` | Top layer, focus trap and return (`moveFocus`, `initialFocus`, `restoreFocus`), reference-counted scroll lock, and a cancelable `ui--overlay:dismiss` event whose `detail.reason` says why |
+| `ui--overlay` | Top layer, focus trap and return (`moveFocus`, `initialFocus`, `restoreFocus`), reference-counted scroll lock, and a cancelable `ui--overlay:dismiss` event whose `detail.reason` says why. A layer computing `--ui-overlay: scrim` swallows a press on its `::backdrop` |
 | `ui--presence` | The open → closing → closed lifecycle, waiting for a real exit animation to finish |
-| `ui--anchor` | Anchored positioning on Floating UI, publishing `data-side` and `data-align` |
+| `ui--anchor` | Anchored positioning on Floating UI, publishing `data-side` and `data-align`. It stands aside while the floating element computes `--ui-anchor: none`, so CSS can place it under a media query |
 | `ui--roving-focus` | Arrow keys, Home/End, `pageStep` and typeahead, with real focus or `aria-activedescendant` |
 
 ## Requirements
@@ -371,6 +371,28 @@ unsaved changes; the content component's `form:` puts `ui--form-change` on its f
   <% end %>
 <% end %>
 ```
+
+### On a phone
+
+A Dropdown, a Popover or a centred Modal becomes a bottom sheet below `sm` with one option, and
+renders exactly as before from `sm` up:
+
+```erb
+<%= render Ui::DropdownComponent.new(kind: :dialog, sheet_on_phone: true, sheet_title: "Filter") do |dropdown| %>
+  <% dropdown.with_trigger do %>
+    <button type="button">Filter</button>
+  <% end %>
+  <% dropdown.with_panel(class: "w-64 p-3") do %>
+    …
+  <% end %>
+<% end %>
+```
+
+Below `sm` the panel is full width on the bottom edge, rounded at the top, at most `90dvh` tall,
+over a dimmed page a tap on which closes it and reaches nothing underneath. `sheet_title:` adds a
+title row and close button that only the sheet shows; the title names the panel. The breakpoint
+is your theme's `sm`, and every class the option adds is `max-sm:`, so a `max-sm:` class of your
+own overrides the sheet and leaves the wider layout alone.
 
 ### Triggering toasts
 
