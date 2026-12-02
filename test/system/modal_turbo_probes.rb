@@ -33,10 +33,15 @@ module ModalTurboProbes
     page.evaluate_script('window.__mounts')
   end
 
+  # A hover prefetch isn't the page asking the server anything: Turbo sends one for a link the
+  # pointer comes to rest on, and a backdrop click can leave the pointer on the sidebar once the
+  # modal has gone. It counted, sometimes, and failed the backdrop test on timing alone.
   def count_requests
     page.execute_script(<<~JS)
       window.__requests = 0
-      document.addEventListener('turbo:before-fetch-request', () => { window.__requests++ })
+      document.addEventListener('turbo:before-fetch-request', (event) => {
+        if (event.detail.fetchOptions.headers['X-Sec-Purpose'] !== 'prefetch') window.__requests++
+      })
     JS
   end
 
