@@ -49,7 +49,7 @@ underneath. A layer inside a sheet still positions and dismisses as its own.
   class written out in the source, so another breakpoint would mean shipping another class set.
 - **No global default.** The option is per instance.
 - **No keyboard compensation.** A sheet with a field leaves the on-screen keyboard to the
-  platform (§ Assumptions).
+  platform, which handles it (§ Assumptions).
 - **Not on Tooltip, Confirm Dialog, or a non-centred Modal.** A hint isn't a sheet, a
   confirmation is an alert, and `:bottom`/`:bottom_full` are already sheets.
 
@@ -97,7 +97,8 @@ underneath. A layer inside a sheet still positions and dismisses as its own.
    scrim.** While it is open, a press outside the content is the scrim's. It moves no focus, no
    page handler sees it, and the click it becomes is swallowed. The browser's light dismiss
    closes the layer as it always does. A press on the trigger, which the popover's `source` counts
-   as inside, closes it too. Presses inside a layer opened above it are that layer's own. This is
+   as inside, closes it too. The click is swallowed whenever it arrives, because a tap's click
+   comes after the touch ends; only the next press, or a cancelled one, ends the swallow. Presses inside a layer opened above it are that layer's own. This is
    `ui--overlay`'s second named document-level listener (`ui-presence-and-overlay-stack`
    § Business rules, rule 3).
 9. **Both signals are public.** The primitives' docs pages and the README document them, so a
@@ -106,8 +107,8 @@ underneath. A layer inside a sheet still positions and dismisses as its own.
 ### Docs
 
 10. A Sheets on a phone demo page (`/demos/sheets`), linked from the Dropdown, Popover and Modal
-    pages, has a menu sheet, a dialog sheet containing a Select, a popover sheet and a modal
-    sheet. The README's components and primitives tables and an "On a phone" usage section say
+    pages, has a menu sheet, a dialog sheet containing a field and a Select, a popover sheet and a
+    modal sheet. The README's components and primitives tables and an "On a phone" usage section say
     what the option does and how to override it.
 
 ## Business rules
@@ -138,12 +139,16 @@ Inherits `ui-component-library` § Assumptions.
   Chrome and Edge 114+, Safari 17+, Firefox 125+. In an engine without `@property`, the
   properties inherit, and a layer nested in a sheet would be placed by CSS too. **At a
   contradiction**, raise it with the decider. Don't add a JavaScript breakpoint.
-- **The on-screen keyboard is the platform's.** iOS Safari shrinks the visual viewport for the
-  keyboard, not the layout one, so a `bottom: 0` sheet can sit partly behind it. Safari pans to
-  keep the focused field in view. This hasn't been checked on a device: this machine has no
-  Simulator app and no way to tap one. It is the human gate below. **At a contradiction** (the
+- **The on-screen keyboard is the platform's.** In iOS Safari (iPhone 18 Pro in Device Hub,
+  2026-12-01) a focused field in a sheet brings the sheet up above the keyboard with the field in
+  view. With a 14px field Safari also zoomed, and the close button went off-screen; the 16px rule
+  below prevents the zoom, which hasn't been re-checked on iOS. **At a contradiction** on a physical device (the
   focused field or the close button is unreachable), a keyboard inset is a new scope for every
   docked overlay, the existing `:bottom` Modal positions included, not a patch to this one.
+- **A field in a sheet has 16px text on a phone.** iOS Safari zooms the page into a focused
+  field with smaller text, and the zoomed sheet runs off the side of the screen, its close
+  button with it. The kit's `size: :"2xl"` controls are 16px. The demo's hand-written field is
+  `text-base sm:text-sm`, and the README tells hosts.
 
 ## Critical files
 
@@ -168,6 +173,7 @@ Inherits `ui-component-library` § Assumptions.
 - `ui--overlay`'s document-level listeners are only the two named ones — run: `bundle exec rake test TEST=test/javascript/overlay_primitives_test.rb`
 - The close label is chrome in `en` and `fr` and documented — run: `bundle exec rake test TEST=test/i18n/chrome_contract_test.rb`
 - Below `sm` a dropdown dialog sheet is docked, with no anchor-written style, a rounded top and a painted backdrop, and passes axe; a tap on the scrim closes it and no page listener sees the press or the click; a tap on the trigger under the scrim closes it; the close button closes it and focus returns; from `sm` up it is anchored, with no title row and no backdrop, and named by the hidden title; resizing an open panel across `sm` docks and anchors it again; a menu sheet keeps the caller's items, its close is focusable and Arrow/Escape work, and it passes axe; a popover is a sheet below `sm` and anchored above; a centred Modal is docked below `sm` and centred above; a Select inside a sheet anchors its popup and a choice keeps the sheet open — run: `bundle exec rake test:system TEST=test/system/phone_sheet_test.rb`
+- A touch tap on the scrim over a link closes the sheet, and no click reaches the page — run: `bundle exec rake test:system TEST=test/system/phone_sheet_test.rb` (PS9)
 - Every other browser test stays green — run: `bundle exec rake test:system`
 
 ### judgeable
@@ -176,14 +182,16 @@ Inherits `ui-component-library` § Assumptions.
 
 ### human-gate
 
-- Jonathan opens `/demos/sheets` on an iPhone, taps "Sheet dialog" and then its field: the field
-  stays in view above the keyboard, and the sheet can still be closed (§ Assumptions).
+- Jonathan opens `/demos/sheets` on a physical iPhone, taps "Sheet dialog" and then its field:
+  the field stays in view above the keyboard, and the sheet can still be closed. A tap on the
+  dimmed page over a link closes the sheet and follows nothing. (Device Hub showed the keyboard
+  behaviour, and the click-through PS9 now fixes; neither fix is re-checked on iOS.)
 - Jonathan judges the four demo sheets as a host's default phone sheet.
 
 ## Out of scope / deferred
 
-- **Select's popup as a sheet.** Search mode autofocuses its field on open, so on a phone the
-  keyboard comes up immediately, and the human gate above hasn't been passed. Select-only mode
-  already uses the native picker on touch screens. Revisit when a host needs a searchable select
-  on a phone and the keyboard check has passed.
+- **Select's popup as a sheet.** Select-only mode already hands a touch screen the native picker.
+  Search mode would be the consumer, and no host needs a searchable select on a phone yet
+  (`ui-component-library` § Business rules, rule 0: eligible is not scheduled). The keyboard
+  behaviour it depends on is recorded in § Assumptions.
 - **Swipe-to-dismiss, a configurable breakpoint, a global default.** See § Non-goals.
