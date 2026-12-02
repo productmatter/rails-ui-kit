@@ -254,8 +254,11 @@ class PhoneSheetTest < ApplicationSystemTestCase
     previous
   end
 
+  # Against the viewport without its scrollbars: the docs page is wider than a phone, and where
+  # scrollbars take room (Linux, so CI) a fixed sheet sits on top of the horizontal one, inside
+  # innerHeight.
   def assert_docked(element)
-    width, height = page.evaluate_script('[document.documentElement.clientWidth, innerHeight]')
+    width, height = page.evaluate_script('[document.documentElement.clientWidth, document.documentElement.clientHeight]')
     element.synchronize do
       box = rect_of_element(element)
       docked = box['left'].abs < 1 && (box['right'] - width).abs < 1 && (box['bottom'] - height).abs < 1
