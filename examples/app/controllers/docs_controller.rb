@@ -16,8 +16,13 @@ class DocsController < ApplicationController
     @projects = Project.all
   end
 
+  # sheet_on_phone: on Dropdown, Popover and Modal, linked from their pages; not a sidebar page.
+  def sheet_demo; end
+
   def modal_demo
     @position = Ui::ModalComponent::POSITIONS.find { |position| position.to_s == params[:position].to_s } || :center
+    # The centred demo, as a bottom sheet below sm (sheet_on_phone:).
+    @sheet_on_phone = @position == :center && params[:sheet].to_s == '1'
     respond_to do |format|
       format.turbo_stream
     end

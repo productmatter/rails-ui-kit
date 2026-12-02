@@ -6,6 +6,10 @@ en:
       # Ui::ModalContentComponent's icon close button, in its header: the glyph is aria-hidden,
       # so this is the button's whole accessible name.
       close_label: "Close dialog"
+    sheet:
+      # The icon close button in the title row a Dropdown or Popover shows as a bottom sheet on a
+      # phone (sheet_title:). The glyph is aria-hidden, so this is the button's whole name.
+      close_label: "Close"
     confirm_dialog:
       title: "Confirmation required"
       message: "Are you sure?"

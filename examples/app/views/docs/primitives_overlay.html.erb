@@ -347,6 +347,14 @@
   <li>Style the states, don&rsquo;t hide them: presence owns the <code class="font-mono text-xs">hidden</code> attribute, so
     keep <code class="font-mono text-xs">display</code> out of your <code class="font-mono text-xs">data-state</code> rules
     or the exit animation has nothing to animate.</li>
+  <li>A <code class="font-mono text-xs">layer</code> whose content computes <code class="font-mono text-xs">--ui-overlay: scrim</code>
+    is treated as one over a scrim. Paint the scrim with the content&rsquo;s <code class="font-mono text-xs">::backdrop</code>;
+    a browser never hit-tests a backdrop, so without the signal a press on it would land on the page underneath. With it, a
+    press outside the content closes the layer as light dismiss always does, and reaches nothing else: focus stays put, no
+    page handler sees the press, and the click it becomes is swallowed. Presses inside a layer opened above it are that
+    layer&rsquo;s own. The property doesn&rsquo;t inherit, and set under a media query
+    (<code class="font-mono text-xs">max-sm:[--ui-overlay:scrim]</code>) it applies only where the scrim shows.
+    Dropdown&rsquo;s and Popover&rsquo;s <code class="font-mono text-xs">sheet_on_phone:</code> are built on it.</li>
 </ul>
 
 <%# Room to scroll, so the scroll lock has something to hold still. %>

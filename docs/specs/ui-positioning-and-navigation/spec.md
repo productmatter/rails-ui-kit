@@ -106,6 +106,15 @@ throws whenever the middleware does not run.
 `autoUpdate` returns. A `ui--anchor` element removed from the DOM leaves behind no
 scroll listener, no resize listener and no observer.
 
+**Standing aside for CSS** (amended 2026-12-01, `ui-phone-sheet`). While the floating
+element computes `--ui-anchor: none`, the controller clears the `position`, `left` and `top`
+it wrote (and a `matchWidth` width), removes `data-side` and `data-align`, drops any
+computation still in flight, and writes nothing until the property stops applying. It reads
+the property on every update, so a resize across a media query hands the element back and
+forth. The property is registered as not inheriting, so a layer nested in one placed by CSS
+is still anchored. This is how a component's own CSS takes placement over below a breakpoint
+without a `matchMedia` primitive (§ Primitive F).
+
 `ui--anchor` registers no `turbo:before-cache` handler, deliberately. It holds no open
 state of its own — `disconnect()` already releases every listener and the `autoUpdate`
 handle — so a page Turbo restores from cache re-positions from its own markup the next

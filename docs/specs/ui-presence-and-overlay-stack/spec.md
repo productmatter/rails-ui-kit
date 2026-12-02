@@ -277,6 +277,15 @@ none. Events — `ui--overlay:opened`, `ui--overlay:closed`, `ui--overlay:dismis
    (`popover="manual"` opts out of the browser's light-dismiss and Escape handling
    entirely), so this listener is what gives it Escape at all — not a second
    implementation of the ordering `layer` and `modal` already get from the platform.
+   **A second named exception** (amended 2026-12-01, `ui-phone-sheet`): a capture-phase
+   `document` `pointerdown` listener, registered only while a `layer` is open, which acts
+   only when the content computes `--ui-overlay: scrim`. A layer's `::backdrop` is painted
+   but never hit-tested, so a press on a scrim lands on the page underneath. The listener
+   takes a press outside the content (and outside any layer opened above it): it calls
+   `preventDefault()` and `stopPropagation()`, swallows the `click` that follows, and leaves
+   the dismissal itself to the browser's light dismiss, asking for it only when the press is
+   on the trigger. It dismisses nothing the platform wouldn't, so it doesn't reorder Escape
+   or nesting.
 4. **No hand-written focus trap.** `modal` mode uses `<dialog>`; `layer` and `hint`
    modes must not trap at all.
 5. **Presence never guesses a duration.** No `setTimeout` with a literal animation

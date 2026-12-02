@@ -11,7 +11,7 @@ class DocsPagesTest < ActiveSupport::TestCase
 
   # Views under app/views/docs that are intentionally not DocsPages entries: not a
   # sidebar-navigable page in their own right.
-  EXCLUDED_VIEWS = ['modal_demo.turbo_stream.erb'].freeze
+  EXCLUDED_VIEWS = ['modal_demo.turbo_stream.erb', 'sheet_demo.html.erb'].freeze
 
   test 'every registry entry has a matching view file' do
     DocsPages::PAGES.each do |page|

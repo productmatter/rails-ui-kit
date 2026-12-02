@@ -222,5 +222,48 @@ module Ui
         assert_selector "div[data-ui--modal-unsaved-changes-message-value='Vous avez des modifications non enregistrées. Voulez-vous vraiment fermer ?']"
       end
     end
+
+    # sheet_on_phone: a centred dialog below sm is a bottom sheet; from sm up the classes are the
+    # centred dialog's.
+    test 'sheet_on_phone adds max-sm classes only' do
+      render_inline(Ui::ModalComponent.new(sheet_on_phone: true, class: 'w-full sm:w-[28rem]')) { 'hello' }
+      sheet = page.find('dialog', visible: :all)['class'].split
+
+      render_inline(Ui::ModalComponent.new(class: 'w-full sm:w-[28rem]')) { 'hello' }
+      plain = page.find('dialog', visible: :all)['class'].split
+
+      added = sheet - plain
+      assert_includes added, 'max-sm:bottom-0'
+      assert_includes added, 'max-sm:[--modal-center-from:100%]'
+      assert_includes sheet, 'modal-center-hidden'
+      assert_empty plain - sheet
+      assert(added.all? { |name| name.start_with?('max-sm:') })
+    end
+
+    # One sheet (ui-phone-sheet § Business rules, rule 1): the Modal's frame is the Dropdown's and
+    # Popover's, and the home indicator is the content's to clear, not the dialog's.
+    test "a modal sheet is in the same frame as a dropdown's, with no bottom padding of its own" do
+      render_inline(Ui::ModalComponent.new(sheet_on_phone: true)) { 'hello' }
+      classes = page.find('dialog', visible: :all)['class'].split
+
+      frame = Ui::PhoneSheet::FRAME_CLASSES.split
+      assert_empty frame - classes
+      assert_empty frame - Ui::PhoneSheet::SHEET_CLASSES.split
+      assert_includes frame, 'max-sm:rounded-t-xl'
+      refute(classes.any? { |name| name.include?('safe-area') }, 'the dialog pads for the home indicator')
+    end
+
+    test "a caller's max-sm class wins over the sheet's own" do
+      render_inline(Ui::ModalComponent.new(sheet_on_phone: true, class: 'max-sm:rounded-t-[22px]')) { 'hello' }
+      classes = page.find('dialog', visible: :all)['class'].split
+
+      assert_includes classes, 'max-sm:rounded-t-[22px]'
+      refute_includes classes, 'max-sm:rounded-t-xl'
+    end
+
+    test 'sheet_on_phone is for the centred dialog only' do
+      error = assert_raises(ArgumentError) { Ui::ModalComponent.new(position: :right, sheet_on_phone: true) }
+      assert_includes error.message, 'position: :right'
+    end
   end
 end

@@ -174,5 +174,37 @@ module Ui
       refute_includes classes, 'bg-muted'
       refute_includes classes, 'bg-popover'
     end
+
+    # sheet_on_phone: (Ui::PhoneSheet) -- a bottom sheet below sm, the anchored panel from sm up.
+    test 'sheet_on_phone adds only max-sm classes to the panel' do
+      render_inline(Ui::PopoverComponent.new(sheet_on_phone: true)) do |popover|
+        popover.with_trigger { '<button>Open</button>'.html_safe }
+        popover.with_panel(class: 'w-64 p-4') { 'y' }
+      end
+
+      plain = Ui::PopoverComponent.new.panel_wrapper_classes.split
+      classes = page.find("[data-slot='popover-panel']", visible: :all)['class'].split
+      added = classes - plain - %w[w-64 p-4]
+
+      assert_includes classes, 'max-sm:[--ui-anchor:none]'
+      assert_includes classes, 'w-64'
+      assert(added.all? { |name| name.start_with?('max-sm:') }, "unprefixed sheet classes: #{added.grep_v(/\Amax-sm:/)}")
+    end
+
+    test 'sheet_title renders a title row with a close the sheet alone shows' do
+      render_inline(Ui::PopoverComponent.new(sheet_on_phone: true, sheet_title: 'Details')) do |popover|
+        popover.with_trigger { '<button>Open</button>'.html_safe }
+        popover.with_panel { 'y' }
+      end
+
+      header = page.find("[data-slot='popover-panel'] [data-slot='popover-sheet-header']", visible: :all)
+      assert_includes header['class'].split, 'sm:hidden'
+      assert_equal 'Details', header.find('p', visible: :all).text(:all)
+      assert_equal 'ui--popover#close', header.find("button[aria-label='Close']", visible: :all)['data-action']
+    end
+
+    test 'sheet_title needs sheet_on_phone' do
+      assert_raises(ArgumentError) { Ui::PopoverComponent.new(sheet_title: 'Details') }
+    end
   end
 end

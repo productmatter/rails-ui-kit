@@ -233,6 +233,20 @@
   </table>
 </div>
 
+<h3 class="text-base font-semibold mb-3" id="anchor-css">Handing placement to CSS</h3>
+<p class="text-sm text-muted-foreground mb-8">
+  While the floating element computes <code class="text-xs bg-muted px-1 py-0.5 rounded">--ui-anchor: none</code>,
+  the anchor stands aside: it clears the <code class="text-xs bg-muted px-1 py-0.5 rounded">position</code>,
+  <code class="text-xs bg-muted px-1 py-0.5 rounded">left</code>, <code class="text-xs bg-muted px-1 py-0.5 rounded">top</code>
+  (and a <code class="text-xs bg-muted px-1 py-0.5 rounded">matchWidth</code> width) it wrote, removes
+  <code class="text-xs bg-muted px-1 py-0.5 rounded">data-side</code> and <code class="text-xs bg-muted px-1 py-0.5 rounded">data-align</code>,
+  and writes nothing until the property stops applying. Set it under a media query —
+  <code class="text-xs bg-muted px-1 py-0.5 rounded">max-sm:[--ui-anchor:none]</code> — and your own classes place the element
+  below the breakpoint while the anchor places it above, with no inline style to fight. It is read on every update, so a resize
+  across the breakpoint hands the element back and forth. The property doesn't inherit: a layer inside one placed by CSS is
+  still anchored. Dropdown's and Popover's <code class="text-xs bg-muted px-1 py-0.5 rounded">sheet_on_phone:</code> are built on it.
+</p>
+
 <h2 class="text-xl font-semibold tracking-tight mb-2" id="roving-focus">ui--roving-focus</h2>
 <p class="text-sm text-muted-foreground mb-6">
   Arrow keys, <kbd class="text-xs">Home</kbd>, <kbd class="text-xs">End</kbd> and typeahead over a

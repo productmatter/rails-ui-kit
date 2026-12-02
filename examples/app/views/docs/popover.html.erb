@@ -30,6 +30,15 @@
   <% end %>
 </div>
 
+<%# On a phone %>
+<h2 id="sheet-on-phone" class="text-base font-semibold mb-3">On a phone</h2>
+<p class="text-sm text-muted-foreground mb-3">
+  <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sheet_on_phone: true</code> makes the panel a bottom sheet below
+  <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sm</code>, over a dimmed page a tap on which closes it, and
+  <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sheet_title:</code> gives the sheet a title row with a close button — as on
+  Dropdown. From <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">sm</code> up it is the anchored panel.
+  <%= link_to "The sheet demo", sheet_demo_path, class: "text-primary underline" %> shows it at a phone's width.
+</p>
 <%# Usage %>
 <h2 class="text-base font-semibold mb-3">Usage</h2>
 <div class="rounded-lg overflow-hidden border border-border mb-8">
@@ -56,6 +65,9 @@
       <% [
         ["placement",    "String or Symbol", '"bottom"', "One of the 12 placements: top, top-start, top-end, bottom, … right-end. :bottom_start works as well as \"bottom-start\"."],
         ["offset",       "Integer", "8",        "Gap in pixels between the trigger and the panel."],
+        ["sheet_on_phone", "Boolean", "false",  "Below sm, the panel is a bottom sheet over a dimmed page; from sm up, unchanged."],
+        ["sheet_title",  "String",  "nil",      "The sheet's title row: the title and a close button, shown only as a sheet. Needs sheet_on_phone: true."],
+        ["sheet_close_label", "String", '"Close"', "The sheet close button's accessible name (rails_ui_kit.sheet.close_label)."],
         ["class",        "String",  "nil",      "Merged onto the popover's root element, which wraps the trigger. Style the panel through the panel slot's class: instead."],
         ["panel_classes","String",  "nil",      "Deprecated: pass the classes to with_panel(class:), which merges them the same way. Removed in 0.4.0."],
       ].each do |name, type, default, desc| %>

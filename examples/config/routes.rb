@@ -25,6 +25,7 @@ Rails.application.routes.draw do
   resources :members, path: 'demos/members', only: %i[edit update]
 
   get    'demos/modal',  to: 'docs#modal_demo',   as: :modal_demo
+  get    'demos/sheets', to: 'docs#sheet_demo',   as: :sheet_demo
   post   'demos/submit', to: 'docs#demo_submit',  as: :demo_submit
   post   'demos/select', to: 'docs#select_submit', as: :demo_select
   post   'demos/field',  to: 'docs#field_submit',  as: :demo_field

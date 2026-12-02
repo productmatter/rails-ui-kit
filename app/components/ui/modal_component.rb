@@ -68,6 +68,16 @@ module Ui
 
     POSITIONS = POSITION_CLASSES.keys.freeze
 
+    # sheet_on_phone: a centred dialog that is a bottom sheet below sm, in the same frame as a
+    # Dropdown's or Popover's (Ui::PhoneSheet::FRAME_CLASSES), and the centred dialog from sm up.
+    # The rise moves the offsets modal-center-hidden's transform reads (components.css). No bottom
+    # padding of its own: the home indicator is the content's to clear, as in every docked position
+    # (Ui::ModalContentComponent's footer does).
+    PHONE_SHEET_CLASSES = [
+      'max-sm:[--modal-center-from:100%] max-sm:[--modal-center-to:0%] max-sm:[--modal-center-scale:1]',
+      Ui::PhoneSheet::FRAME_CLASSES
+    ].join(' ').freeze
+
     # Raised, when require_content_component is on, by a modal whose content isn't a
     # Ui::ModalContentComponent at its root.
     class MissingContentError < StandardError; end
@@ -106,19 +116,26 @@ module Ui
     chrome_string :unsaved_changes_title, key: 'modal.unsaved_changes_title'
     chrome_string :unsaved_changes_message, key: 'modal.unsaved_changes_message'
 
-    attr_reader :position, :track_changes, :close_on_backdrop
+    attr_reader :position, :track_changes, :close_on_backdrop, :sheet_on_phone
 
     # max_width: is kept for one release, merged the way class: is rather than replacing the width.
     def initialize(position: :center, track_changes: false, close_on_backdrop: true, max_width: nil,
-                   unsaved_changes_title: nil, unsaved_changes_message: nil, **html_attributes)
+                   unsaved_changes_title: nil, unsaved_changes_message: nil, sheet_on_phone: false, **html_attributes)
       @unsaved_changes_title = unsaved_changes_title
       @unsaved_changes_message = unsaved_changes_message
       @position = position
       @track_changes = track_changes
       @close_on_backdrop = close_on_backdrop
-      # Ahead of the caller's class:, so a class: that contradicts max_width: wins.
+      @sheet_on_phone = sheet_on_phone
+      if sheet_on_phone && position.to_s != 'center'
+        raise ArgumentError, "#{self.class.name}: sheet_on_phone: turns a centred dialog into a sheet on a phone; " \
+                             "position: :#{position} doesn't take it (:bottom is already a sheet)."
+      end
+
+      # Ahead of the caller's class:, so a class: that contradicts max_width: or the sheet wins.
       max_width = deprecated_class_keyword(:max_width, max_width, 'class:')
-      super(**html_attributes, class: [max_width, html_attributes[:class]].compact_blank.presence)
+      sheet = PHONE_SHEET_CLASSES if sheet_on_phone
+      super(**html_attributes, class: [max_width, sheet, html_attributes[:class]].compact_blank.presence)
     end
 
     def variant_values
