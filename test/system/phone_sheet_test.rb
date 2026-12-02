@@ -59,7 +59,7 @@ class PhoneSheetTest < ApplicationSystemTestCase
     page.execute_script('window.__pagePresses = 0')
     click_at(*home)
     assert_expanded 'false', trigger
-    assert_no_selector "[data-slot='dropdown-panel']", visible: true
+    assert_closed('dropdown')
     assert_selector 'h1', text: 'Sheets on a phone'
     assert_equal 0, page.evaluate_script('window.__pagePresses')
 
@@ -71,6 +71,7 @@ class PhoneSheetTest < ApplicationSystemTestCase
     box = rect_of_element(trigger)
     click_at(box['left'] + 4, box['top'] + 4)
     assert_expanded 'false', trigger
+    assert_closed('dropdown')
 
     trigger.click
     assert_expanded 'true', trigger
@@ -150,7 +151,7 @@ class PhoneSheetTest < ApplicationSystemTestCase
     panel.find("button[aria-label='Close']").click
     assert_expanded 'false', trigger
     # A press during the exit animation means "stay closed" (ui--overlay#toggle); wait it out.
-    assert_no_selector "[data-slot='popover-panel']", visible: true
+    assert_closed('popover')
 
     resize_viewport_to(*SCREEN_SIZE)
     trigger.click
@@ -202,7 +203,7 @@ class PhoneSheetTest < ApplicationSystemTestCase
     browser.execute_cdp('Input.dispatchTouchEvent', type: 'touchEnd', touchPoints: [])
 
     assert_expanded 'false', trigger
-    assert_no_selector "[data-slot='dropdown-panel']", visible: true
+    assert_closed('dropdown')
     assert_selector 'h1', text: 'Sheets on a phone'
     assert_equal 0, page.evaluate_script('window.__pageClicks')
   end
@@ -237,6 +238,13 @@ class PhoneSheetTest < ApplicationSystemTestCase
   # Open and at rest. data-state turns open as the sheet starts to rise; a click aimed at its close
   # button mid-rise was computed against where the button had been, and under load it landed on
   # the field below it instead -- PS2's intermittent failure.
+  # Closed and done: presence sets hidden once the exit animation has finished. Not "invisible",
+  # which Selenium decides at opacity 0, while the overlay is still closing -- and a trigger press
+  # during the exit means "stay closed" (ui--overlay#active), which failed PS6 in CI.
+  def assert_closed(component)
+    assert_selector "[data-slot='#{component}-panel'][data-state='closed'][hidden]", visible: :all
+  end
+
   def open_panel(component)
     panel = find("[data-slot='#{component}-panel'][data-state='open']")
     panel.synchronize do
