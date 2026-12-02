@@ -234,8 +234,16 @@ class PhoneSheetTest < ApplicationSystemTestCase
 
   private
 
+  # Open and at rest. data-state turns open as the sheet starts to rise; a click aimed at its close
+  # button mid-rise was computed against where the button had been, and under load it landed on
+  # the field below it instead -- PS2's intermittent failure.
   def open_panel(component)
-    find("[data-slot='#{component}-panel'][data-state='open']")
+    panel = find("[data-slot='#{component}-panel'][data-state='open']")
+    panel.synchronize do
+      moving = page.evaluate_script('arguments[0].getAnimations().length', panel).positive?
+      raise Capybara::ExpectationNotMet, 'the panel is still moving' if moving
+    end
+    panel
   end
 
   def rect_of_element(element)
@@ -256,13 +264,16 @@ class PhoneSheetTest < ApplicationSystemTestCase
 
   # Against the viewport without its scrollbars: the docs page is wider than a phone, and where
   # scrollbars take room (Linux, so CI) a fixed sheet sits on top of the horizontal one, inside
-  # innerHeight.
+  # innerHeight. Read on every retry: after a resize the scrollbar arrives with the reflow.
   def assert_docked(element)
-    width, height = page.evaluate_script('[document.documentElement.clientWidth, document.documentElement.clientHeight]')
     element.synchronize do
+      width, height = page.evaluate_script('[document.documentElement.clientWidth, document.documentElement.clientHeight]')
       box = rect_of_element(element)
       docked = box['left'].abs < 1 && (box['right'] - width).abs < 1 && (box['bottom'] - height).abs < 1
-      raise Capybara::ExpectationNotMet, "not docked: #{box.slice('left', 'right', 'top', 'bottom')}" unless docked
+      unless docked
+        raise Capybara::ExpectationNotMet, "not docked: #{box.slice('left', 'right', 'top', 'bottom')} " \
+                                           "in #{width}x#{height}"
+      end
     end
   end
 
