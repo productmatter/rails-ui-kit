@@ -66,7 +66,7 @@ class OverlayPrimitivesTest < ActiveSupport::TestCase
     events = primitive_sources.flat_map { |source| source.scan(/document\.addEventListener\("([^"]+)"/).flatten }
 
     expected = ['keydown', 'turbo:before-cache', 'turbo:before-cache', 'turbo:morph',
-                'pointerdown', 'click', 'pointerup', 'pointercancel']
+                'pointerdown', 'click', 'pointerdown', 'pointercancel']
     assert_equal expected.sort, events.sort,
                  "document-level listeners are #{events.inspect}; dismissal ordering is the top layer's"
     overlay = read('controllers/overlay_controller.js')

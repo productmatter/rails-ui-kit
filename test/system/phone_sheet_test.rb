@@ -179,6 +179,34 @@ class PhoneSheetTest < ApplicationSystemTestCase
     assert_operator box['width'], :<, page.evaluate_script('innerWidth')
   end
 
+  # A finger, not a mouse. A tap's click is dispatched after the touch ends, a task or more later
+  # -- on iOS it reached the link under the scrim, found in Device Hub on 2026-12-01 -- so the
+  # click is swallowed whenever it arrives, not only within the release's own task.
+  test 'PS9: a touch tap on the dimmed page closes the sheet and follows nothing under it' do
+    resize_viewport_to(*PHONE)
+    visit sheet_demo_path
+    trigger = find('button', text: 'Sheet dialog')
+    trigger.click
+    open_panel('dropdown')
+    page.execute_script(<<~JS)
+      window.__pageClicks = 0
+      document.body.addEventListener('click', () => { window.__pageClicks += 1 })
+    JS
+    home = page.evaluate_script(<<~JS)
+      (() => { const box = document.querySelector("a[href='/']").getBoundingClientRect();
+               return { x: box.left + box.width / 2, y: box.top + box.height / 2 } })()
+    JS
+
+    browser = page.driver.browser
+    browser.execute_cdp('Input.dispatchTouchEvent', type: 'touchStart', touchPoints: [home])
+    browser.execute_cdp('Input.dispatchTouchEvent', type: 'touchEnd', touchPoints: [])
+
+    assert_expanded 'false', trigger
+    assert_no_selector "[data-slot='dropdown-panel']", visible: true
+    assert_selector 'h1', text: 'Sheets on a phone'
+    assert_equal 0, page.evaluate_script('window.__pageClicks')
+  end
+
   # Neither signal inherits, so a layer inside a sheet is still a layer of its own (ui-phone-sheet
   # § Behavior, item 7): the Select's popup is anchored under its control, and a choice in it is a
   # press inside the sheet, not one on the scrim.

@@ -94,7 +94,7 @@ export default class extends Controller {
     this.onFallbackFocusOut = this.dismissFallbackOnFocusOut.bind(this)
     this.onScrimPress = this.takeScrimPress.bind(this)
     this.onScrimClick = this.takeScrimClick.bind(this)
-    this.onScrimRelease = () => setTimeout(() => this.stopTakingScrimClick())
+    this.onScrimGestureOver = this.stopTakingScrimClick.bind(this)
   }
 
   connect() {
@@ -546,6 +546,10 @@ export default class extends Controller {
   // on the page, and the click it becomes is swallowed. The browser's light dismiss still sees the
   // press and closes the layer as it would; on the trigger, which the popover's `source` makes
   // count as inside, the close is asked for here.
+  //
+  // The click is swallowed whenever it arrives. A tap's click comes after the touch ends, a task or
+  // more later -- on iOS it outlived a swallow that ended with the release, and followed the link
+  // under the scrim -- so only the next press, or a cancelled one, says it isn't coming.
   takeScrimPress(event) {
     if (!this.shown || !this.hasContentTarget || !this.scrimmed) return
 
@@ -560,8 +564,9 @@ export default class extends Controller {
     event.stopPropagation()
     this.stopTakingScrimClick()
     document.addEventListener("click", this.onScrimClick, true)
-    document.addEventListener("pointerup", this.onScrimRelease, { capture: true, once: true })
-    document.addEventListener("pointercancel", this.onScrimRelease, { capture: true, once: true })
+    // Added while this pointerdown is dispatching, so it hears the next one, not this one.
+    document.addEventListener("pointerdown", this.onScrimGestureOver, { capture: true, once: true })
+    document.addEventListener("pointercancel", this.onScrimGestureOver, { capture: true, once: true })
 
     if (this.triggerControl?.contains(event.target)) this.dismissFor("outside")
   }
@@ -574,8 +579,8 @@ export default class extends Controller {
 
   stopTakingScrimClick() {
     document.removeEventListener("click", this.onScrimClick, true)
-    document.removeEventListener("pointerup", this.onScrimRelease, true)
-    document.removeEventListener("pointercancel", this.onScrimRelease, true)
+    document.removeEventListener("pointerdown", this.onScrimGestureOver, true)
+    document.removeEventListener("pointercancel", this.onScrimGestureOver, true)
   }
 
   get scrimmed() {
