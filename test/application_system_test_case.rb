@@ -13,9 +13,32 @@ Capybara.register_driver :rails_ui_kit_headless_chrome do |app|
   options.add_argument('--headless=new')
   options.add_argument('--no-sandbox')
   options.add_argument('--disable-dev-shm-usage')
+  # Light, whatever the machine's appearance: headless Chrome inherits macOS's Dark setting as
+  # prefers-color-scheme, ui--dark-mode follows it, and every check that expects the light theme
+  # failed on a Mac in Dark mode. A test that wants dark asks for it, by toggle or by emulation.
+  options.add_argument('--blink-settings=preferredColorScheme=1')
 
   Capybara::Selenium::Driver.new(app, browser: :chrome, options: options)
 end
+
+# Capybara 3.40, the latest, resets Chrome after every test with
+# Storage.clearDataForOrigin(origin: '*'), and Chrome 158 rejects '*' as "not a valid URL", so
+# every browser test errored in teardown. This clears what the wildcard meant instead: every
+# cookie, and the storage of the app server's origin, the only one these tests visit.
+module ChromeResetWithoutWildcard
+  private
+
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == 'Storage.clearDataForOrigin' && params[:origin] == '*'
+
+    super('Network.clearBrowserCookies')
+    origin = Capybara.current_session.server&.base_url
+    types = params[:storageTypes].to_s.split(',') - ['cookies']
+    super(cmd, origin: origin, storageTypes: types.join(',')) if origin && types.any?
+  end
+end
+require 'capybara/selenium/driver'
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcard)
 
 # Base class for browser tests under test/system/. Never require this file, or
 # anything it requires, from test/test_helper.rb -- that would pull Capybara and
