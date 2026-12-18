@@ -459,7 +459,9 @@ mode.
     - **The trailing value** comes from `trailing_method:` (a symbol or a proc, like every
       `*_method:` keyword, called on the collection element — so it needs `collection:`). It
       is `text-muted-foreground`, end-aligned at the inline-end (`ms-auto`, `text-end`), and
-      never more than half the row, so a long one wraps rather than squeezing the label. A
+      at its own width up to three-fifths of the row (`shrink-0 max-w-3/5`): the label gives
+      way first, so "On · Next one Thursday" stays on one line at 320px, and a long value
+      wraps inside its three-fifths rather than squeezing the label out. A
       choice whose method returns `nil` has no trailing element. It **describes** the input
       (`aria-describedby`, after the description line) rather than joining its name, as a
       chip's count does: "On" is the choice, "Next one Thursday" is what choosing it means.

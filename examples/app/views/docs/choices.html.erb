@@ -148,7 +148,7 @@
   cadences = [cadence.new("on", "On", "Next one Thursday"), cadence.new("wait", "Wait 3 days", "Next one Sunday"),
               cadence.new("off", "Off", nil)]
   channel = Struct.new(:id, :name, :detail)
-  channels = [channel.new("email", "Email", "Every one"), channel.new("sms", "Text message", "The last one"),
+  channels = [channel.new("email", "Email", "sam@example.com"), channel.new("sms", "Text message", "(503) 555-0142"),
               channel.new("post", "Post", "Not available")]
 %>
 <div id="choices-rows-preview" class="rounded-lg border border-border bg-background grid gap-8 p-12 mb-8 sm:grid-cols-2">

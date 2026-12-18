@@ -42,10 +42,11 @@
             <%= tag.span(description, id: description_id(item), class: 'text-muted-foreground wrap-break-word') %>
           <% end %>
         </span>
-        <%# A row's trailing value: at the inline-end, never more than half the row, so a long one
-            wraps instead of squeezing the label (variant: :rows only). %>
+        <%# A row's trailing value: at the inline-end, at its own width up to three-fifths of the row,
+            so the label gives way first and a long value wraps rather than squeezing the label out
+            (variant: :rows only). %>
         <% unless (trailing = trailing_for(item)).nil? %>
-          <%= tag.span(trailing, id: trailing_id(item), class: 'ms-auto max-w-1/2 min-w-0 text-end text-muted-foreground wrap-break-word') %>
+          <%= tag.span(trailing, id: trailing_id(item), class: 'ms-auto max-w-3/5 shrink-0 text-end text-muted-foreground wrap-break-word') %>
         <% end %>
       <% end %>
     <% end %>

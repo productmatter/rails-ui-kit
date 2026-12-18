@@ -13,6 +13,8 @@ class ChoicesRowsTest < ApplicationSystemTestCase
   LONG_LABEL = 'Every weekday morning, unless the office is closed for a public holiday in your state'
   LONG_TRAILING = 'Next one Thursday the twenty-fourth of December, after nine in the morning'
 
+  teardown { page.driver.browser.execute_cdp('Emulation.clearDeviceMetricsOverride') }
+
   setup do
     visit choices_path
     disable_transitions
@@ -116,7 +118,9 @@ class ChoicesRowsTest < ApplicationSystemTestCase
   end
 
   test 'CR7 at 320px a long label and a long trailing value wrap inside the box, and the indicator stays on line one' do
-    resize_viewport_to(320, 900)
+    # Headless Chrome won't size a window under 500px, so a 320px viewport is emulated.
+    page.driver.browser.execute_cdp('Emulation.setDeviceMetricsOverride', width: 320, height: 900, deviceScaleFactor: 1, mobile: false)
+    assert_equal 320, page.evaluate_script('innerWidth'), 'the viewport is not 320px wide, so this proves nothing about a phone'
     page.execute_script(<<~JS, LONG_LABEL, LONG_TRAILING)
       document.getElementById('reminders_cadence_wait-label').textContent = arguments[0]
       document.getElementById('reminders_cadence_wait-trailing').textContent = arguments[1]
@@ -138,12 +142,14 @@ class ChoicesRowsTest < ApplicationSystemTestCase
     indicator = rect('#reminders_cadence_wait')
     assert_operator label['height'], :>, 20, 'the label did not wrap, so this proves nothing'
     assert_operator trailing['height'], :>, 20, 'the trailing value did not wrap, so this proves nothing'
-    assert_operator trailing['width'], :<=, (row['width'] / 2) + 1, 'the trailing value took more than half the row'
+    assert_operator trailing['width'], :<=, (row['width'] * 0.6) + 1, 'the trailing value took more than three-fifths of the row'
     assert_in_delta 16, indicator['width'], 0.5, 'the indicator shrank beside long text'
     assert_operator indicator['bottom'], :<=, label['top'] + 24, 'the indicator left the first line'
     assert_in_delta label['top'], trailing['top'], 1, 'the trailing value left the first line'
 
-    # A row with no trailing value is unchanged by its neighbours.
+    # A short label leaves its trailing value its own width, on one line; a row with no trailing
+    # value is unchanged by its neighbours.
+    assert_operator rect('#reminders_cadence_on-trailing')['height'], :<=, 21, '"Next one Thursday" wrapped beside "On"'
     assert_in_delta 56, rect(row_of('reminders_cadence_off'))['height'], 1
   end
 
