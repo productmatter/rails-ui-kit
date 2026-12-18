@@ -384,9 +384,9 @@ grep -rn 'ToastComponent.new' app/ | grep 'message: "[a-z_]*\.[a-z_.]*"'
 
 ## Since v0.3.0 (unreleased)
 
-Not part of the 0.2.0 → 0.3.0 upgrade above. These land in the next release. None of them
-errors; the first is visible on every form, and the other two only touch code you wrote
-against 0.3.0.
+Not part of the 0.2.0 → 0.3.0 upgrade above. None of them errors; the first is visible on
+every form, the next two only touch code you wrote against 0.3.0, and the last (0.5.5) changes
+where every app's toasts appear while a panel is open.
 
 ### Every control is smaller at the sizes you already use
 
@@ -431,6 +431,34 @@ and a ring: on focus the border takes `--ring` and a 2px outline sits flush agai
 copied the kit's focus classes onto your own bordered controls to match, drop
 `focus-visible:outline-offset-2` and add `focus-visible:border-ring`. Filled Buttons,
 checkboxes and radios keep the stand-off ring.
+
+### Toasts show above an open panel (0.5.5, visible, not loud)
+
+Until 0.5.5 a toast that arrived while a Modal, a confirm dialog or a phone sheet was open sat
+underneath it: hidden on a phone, dimmed by the backdrop on a desktop, and impossible to press
+or reach with F8 until the panel closed. Screen readers didn't hear it either, because an open
+modal hides the rest of the page from them. Now the toast shows on top and works: you can press
+its close button or its action, F8 reaches it, Escape closes the toast and leaves the panel open,
+and it is announced.
+
+How: while it holds a toast, the toast container is put in the browser's top layer (a
+`popover="manual"`), above anything that opens after it. While a modal dialog is open the
+container moves inside that dialog, because a modal makes everything outside it unclickable,
+and moves back to where your layout rendered it when the dialog closes. Nothing to change in your
+app if you render `Ui::ToastContainerComponent`. Three things to check:
+
+- **Pressing a toast while a Dropdown, Popover or phone sheet is open now closes that layer**, as
+  a press anywhere outside it does. Before, the toast was under the layer and couldn't be pressed.
+- **Your own CSS or tests that find the container** (`[data-slot="toast-container"]`, `#ui-toasts`)
+  as a child of `<body>`, or of wherever your layout puts it, will find it inside the open
+  `<dialog>` while one is open. A test that waits for a toast by its selector is unaffected.
+- **A toast action is still never the only way to do something.** It is reachable over a panel
+  now, but a toast can still be missed or closed.
+
+```bash
+# CSS or tests that assume the container is a direct child of <body>
+grep -rn 'body > \[data-slot="toast-container"\]\|body > #ui-toasts' app/ test/ spec/
+```
 
 ## Also worth knowing
 
@@ -514,6 +542,9 @@ grep -rln 'data-controller="ui--toast-container"' app/ | xargs grep -L 'role="st
 # Toast messages that are now descriptions, renamed toast keys, and the old stream recipe (§6)
 grep -rn 'body:\|timeout:' app/ | grep -i toast
 grep -rn 'ui--toast-target="\(title\|body\)"\|turbo_stream.append "body"' app/ test/ spec/
+
+# CSS or tests that assume the toast container is a child of <body> (0.5.5: it moves into an open dialog)
+grep -rn 'body > \[data-slot="toast-container"\]\|body > #ui-toasts' app/ test/ spec/
 
 # Toast messages passed as I18n key strings (§7)
 grep -rn 'ToastComponent.new' app/ | grep 'message: "[a-z_]*\.[a-z_.]*"'

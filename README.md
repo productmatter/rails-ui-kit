@@ -403,7 +403,7 @@ side of the screen. iOS moves the sheet up above the on-screen keyboard on its o
 A toast is one plain-data payload — `type`, `title`, `description`, `actions`, `duration`,
 `icon` — and it renders the same markup from every entry point. **Content on its own is the
 description.** **A toast with an action stays until it's dismissed.** **A toast action must never
-be the only way to do something**: a toast can be missed, closed, or hidden behind an open Modal.
+be the only way to do something**: a toast can be missed or closed.
 
 ```ruby
 # flash: Rails' own notice: and alert:, or a toast: payload, shown on the next page
@@ -425,6 +425,11 @@ document.dispatchEvent(new CustomEvent("rails-ui-kit:toast", { detail: { type: "
 
 An action's `href` must be relative or `http(s)`; anything else is rejected, loudly in development.
 F8 moves focus to the newest toast, and Escape closes it.
+
+Toasts show above whatever panel is open — a Modal, a confirm dialog, a Dropdown, a Popover, a
+phone sheet — and stay usable there: while a modal dialog is open the stack moves inside it (a
+modal makes everything outside it inert), and back when it closes. Pressing a toast while a
+Dropdown or sheet is open closes that layer, as any press outside it does.
 
 ### Triggering confirm dialogs
 

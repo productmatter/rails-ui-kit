@@ -33,11 +33,12 @@ Rails.application.routes.draw do
   post   'demos/character_counter', to: 'docs#character_counter_submit', as: :demo_character_counter
   delete 'demos/item',   to: 'docs#demo_delete',  as: :demo_delete
 
-  # The Toast page's demo endpoints: a Turbo Stream toast, a flash toast across a redirect, and
-  # the PATCH an Undo action sends.
+  # The Toast page's demo endpoints: a Turbo Stream toast, a flash toast across a redirect, the
+  # PATCH an Undo action sends, and a panel a toast arrives over.
   post  'demos/toasts',      to: 'toasts#create', as: :demo_toasts
   get   'demos/toasts/flash', to: 'toasts#flash_toast', as: :demo_toast_flash
   patch 'demos/toasts/undo', to: 'toasts#undo', as: :demo_toast_undo
+  get   'demos/toasts/panel', to: 'toasts#panel', as: :demo_toast_panel
 
   # The stress page (docs/specs/ui-stress-page): a test fixture in a host's layout, not a docs
   # page, so it stays outside DocsPages::PAGES and nothing links to it. /stress/bare is the empty

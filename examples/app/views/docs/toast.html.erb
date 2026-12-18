@@ -24,7 +24,7 @@
   <ul class="list-disc ps-5 space-y-1 text-sm text-muted-foreground">
     <li><strong class="font-medium text-foreground">Content on its own is the description</strong>, not the title. Name a title when you want one.</li>
     <li><strong class="font-medium text-foreground">A toast with an action stays until it's dismissed</strong>, unless you give it a <code class="<%= code %>">duration</code>.</li>
-    <li><strong class="font-medium text-foreground">A toast action must never be the only way to do something.</strong> A toast can be missed, closed, or hidden behind an open Modal, so every action it offers exists somewhere on the page too.</li>
+    <li><strong class="font-medium text-foreground">A toast action must never be the only way to do something.</strong> A toast can be missed or closed, so every action it offers exists somewhere on the page too.</li>
     <li><strong class="font-medium text-foreground">Offer at most two actions.</strong> The dismiss <span aria-hidden="true">&times;</span> is always there, so a "dismiss" button is a third thing that only crowds the footer. More is possible, but a toast is a glance, not a menu.</li>
   </ul>
 </div>
@@ -48,6 +48,8 @@
           class: "rounded-md border border-input bg-background px-3 h-8 text-sm font-medium hover:bg-accent" %>
     <%= link_to "notice: across a redirect", demo_toast_flash_path(notice: "Post was successfully created."), id: "toast-flash-notice",
           class: "rounded-md border border-input bg-background px-3 h-8 inline-flex items-center text-sm font-medium hover:bg-accent" %>
+    <%= render(Ui::ButtonComponent.new(href: demo_toast_panel_path, variant: :outline, size: :sm, id: "toast-open-panel",
+                                       data: { turbo_stream: true })) { "Over an open panel" } %>
   </div>
 </div>
 <p class="text-sm text-muted-foreground mb-8">
@@ -103,7 +105,7 @@
   <li>A toast with an action has no countdown unless you set <code class="<%= code %>">duration</code>. If you do, that's your accessibility decision to own: a keyboard or screen-reader user needs time to reach it.</li>
   <li>Each toast is announced once: its title and description, then "Press F8 to reach its actions." when it has any. Errors are announced assertively, everything else politely. Nothing else is announced.</li>
   <li><kbd class="<%= code %> font-mono">F8</kbd> reaches the newest toast from anywhere; <kbd class="<%= code %> font-mono">Escape</kbd> inside a toast closes it. Closing a toast that holds focus returns focus to where F8 came from, or to the next toast.</li>
-  <li><strong class="font-medium text-foreground">Over an open Modal a toast is hidden, and can't be reached until the Modal closes.</strong> A modal dialog makes the rest of the page inert, and a toast can't escape that in any browser. An action toast waits, because it persists by default.</li>
+  <li><strong class="font-medium text-foreground">A toast shows above an open panel, and stays usable there.</strong> A modal dialog makes the rest of the page inert, so while a Modal or a confirm dialog is open the toast stack moves inside the topmost one, and back when it closes; it is always in the top layer, above dropdowns, popovers and phone sheets too. Pressing a toast while a dropdown or sheet is open closes that layer, as a press anywhere outside it does.</li>
 </ul>
 
 <h2 class="text-base font-semibold mb-3">Ui::ToastComponent options</h2>
