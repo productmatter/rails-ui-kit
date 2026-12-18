@@ -33,6 +33,11 @@ class ToastsController < ApplicationController
     redirect_to toast_path
   end
 
+  # A Reminders panel in the modal container, whose Off choice sends a toast while it is still open.
+  def panel
+    respond_to(&:turbo_stream)
+  end
+
   # Answers the Undo action. Turbo sends the CSRF token as a header from the page's meta tag; the
   # toast that comes back says whether it arrived, so the browser lane can see it.
   def undo

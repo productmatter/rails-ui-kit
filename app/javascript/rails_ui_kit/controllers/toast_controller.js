@@ -13,11 +13,30 @@ export default class extends Controller {
   static targets = ["timer", "title", "description", "actions"]
 
   connect() {
+    // Connected again because its container moved -- into an open Modal and back (see
+    // ui--toast-container) -- not because it arrived: it was announced and entered the first time,
+    // and its countdown carries on from what was left.
+    if (this.started) {
+      // A removal fires no mouseleave or focusout, so what was true before the move is re-read.
+      this.pointerOver = false
+      this.focusWithin = this.element.contains(document.activeElement)
+      this.listen()
+      if (this.countsDown) this.updatePause()
+      return
+    }
+    this.started = true
     this.pointerOver = false
     this.focusWithin = false
     this.remaining = this.durationValue
     this.closing = false
 
+    this.listen()
+    presence.enter(this.element)
+    this.announce()
+    if (this.countsDown) this.updatePause()
+  }
+
+  listen() {
     this.onPointerEnter = () => { this.pointerOver = true; this.updatePause() }
     this.onPointerLeave = () => { this.pointerOver = false; this.updatePause() }
     this.onFocusIn = () => { this.focusWithin = true; this.updatePause() }
@@ -33,13 +52,11 @@ export default class extends Controller {
     this.element.addEventListener("focusin", this.onFocusIn)
     this.element.addEventListener("focusout", this.onFocusOut)
     document.addEventListener("visibilitychange", this.onVisibilityChange)
-
-    presence.enter(this.element)
-    this.announce()
-    if (this.countsDown) this.updatePause()
   }
 
+  // Paused rather than stopped, so the time left is kept for a reconnect after a move.
   disconnect() {
+    this.pause()
     this.stopCountdown()
     this.element.removeEventListener("mouseenter", this.onPointerEnter)
     this.element.removeEventListener("mouseleave", this.onPointerLeave)

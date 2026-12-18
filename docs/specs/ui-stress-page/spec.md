@@ -283,12 +283,13 @@ been seen to fail on a planted fault.
       (`ui-presence-and-overlay-stack` § Behavior, item 8). Each is followed by dismissing
       whatever remains: every way in P0, and one rotating way in P1–P5.
     - **A toast across a Modal.** Open M, then fire the action toast from inside it.
-      - F8 while M is open leaves focus inside M, by invariant 5, since the toast is occluded
-        (`ui-toast` § Behavior, item 12).
-      - Close M by each of its three ways. Then F8 reaches the toast's action, and Escape closes
-        the toast with focus back where F8 recorded it.
+      - F8 while M is open reaches the toast's action, which is inside M, so invariant 5 holds;
+        Escape closes the toast and not M, with focus back where F8 recorded it (`ui-toast`
+        § Behavior, item 12, amended 2026-12-18: it was occluded until then).
+      - Fire it again and close M by each of its three ways. Then F8 reaches the toast's action,
+        and Escape closes the toast with focus back where F8 recorded it.
 
-      That proves the occluded toast stays reachable once the Modal is gone.
+      That proves a toast is reachable over the Modal, and stays reachable once the Modal is gone.
     - **Turbo Stream replacement while open.** S1 open in the page cluster, with its Field
       replaced. Dm open, with the page cluster replaced. Po open, with the page cluster
       replaced. M open, with the frame updated to a new Modal (`ui-modal-turbo` § Behavior,

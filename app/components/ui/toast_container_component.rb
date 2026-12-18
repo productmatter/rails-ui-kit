@@ -12,7 +12,14 @@ module Ui
   class ToastContainerComponent < Ui::Base
     data_slot 'toast-container'
 
-    DEFAULT_CLASSES = 'fixed top-4 inset-e-4 z-[70] w-80 max-w-[calc(100vw-2rem)] pointer-events-none'
+    # ui--toast-container shows the container as a popover="manual", so it sits in the top layer above
+    # every panel (ui-toast § Behavior, item 12, amended 2026-12-18). The first line takes back what
+    # the browser's own [popover] style gives it -- inset 0 and auto margins (centred), a border,
+    # padding, a Canvas fill and overflow -- so it is the same corner stack it was in page flow; it
+    # comes first, so the corner below and a caller's class: refine it rather than being merged away.
+    # z-[70] is for a browser without popover, where it stays in page flow.
+    DEFAULT_CLASSES = 'inset-auto m-0 h-auto border-0 bg-transparent p-0 text-inherit overflow-visible ' \
+                      'fixed top-4 inset-e-4 z-[70] w-80 max-w-[calc(100vw-2rem)] pointer-events-none'
     STACK_ID = 'ui-toasts'
 
     # Rails' flash keys and the toast type each becomes. Any other flash key is the host's own.

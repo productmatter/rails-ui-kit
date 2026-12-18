@@ -21,6 +21,10 @@ module Ui
   # mark (`icon_method:`) and a count (`count_method:`). The input is visually hidden there and the
   # label is the control, so arrows, Space, single selection, submission and reset are still the
   # platform's, and both read the shared control scale through `size:`.
+  #
+  # `variant: :rows` is list's markup in one bordered box, a rule between rows, with an optional
+  # quieter value at each row's inline-end (`trailing_method:`) that describes its input
+  # (ui-choices § Behavior, item 16, amended 2026-12-18).
   class ChoicesComponent < Ui::Base
     include Ui::Chrome
 
@@ -53,13 +57,13 @@ module Ui
 
     def initialize(name:, id: nil, multiple: false, checked: nil, disabled_values: nil, include_hidden: true,
                    required: false, disabled: false, form: nil, size: :default, variant: :list,
-                   description_method: nil, icon_method: nil, count_method: nil, required_message: nil, **attributes)
+                   description_method: nil, icon_method: nil, count_method: nil, trailing_method: nil, required_message: nil, **attributes)
       @required_message = required_message
       @multiple = boolean_attribute?(multiple)
       assign_names(name, id)
       assign_flags(required: required, disabled: disabled, include_hidden: include_hidden, form: form)
       @option_methods = Ui::Choices::OptionMethods.new(component: self.class.name, description: description_method,
-                                                       icon: icon_method, count: count_method)
+                                                       icon: icon_method, count: count_method, trailing: trailing_method)
       @option_set = Ui::OptionSet.new(component: self.class.name, selected: checked,
                                       disabled_values: disabled_values, **option_keywords(attributes))
       assign_style(size, variant)
@@ -116,17 +120,20 @@ module Ui
 
     # Named by its own text and described by its own description line: a wrapping label would
     # otherwise name the input with every word inside it (§ Behavior, item 9). A chip's count joins
-    # its name ("Unmapped 250"), because it is what the chip says, not help about it.
+    # its name ("Unmapped 250"), because it is what the chip says, not help about it. A row's
+    # trailing value describes it, after the description line: "On" is the choice, "Next one
+    # Thursday" is what choosing it means (item 16).
     def input_aria(item)
       labelledby = [text_id(item), (count_id(item) unless count_for(item).nil?)].compact.join(' ')
-      { labelledby: labelledby, describedby: (description_id(item) if description_for(item)) }.compact
+      described = [(description_id(item) if description_for(item)), (trailing_id(item) unless trailing_for(item).nil?)]
+      { labelledby: labelledby, describedby: described.compact.join(' ').presence }.compact
     end
 
     def input_data
       { 'ui--choices-target': 'checkbox' } if required_hint?
     end
 
-    delegate :description_for, :icon_for, :count_for, to: :@option_methods
+    delegate :description_for, :icon_for, :count_for, :trailing_for, to: :@option_methods
 
     def input_id(item)
       "#{control_id}_#{sanitized_value(item.value)}"
@@ -143,6 +150,8 @@ module Ui
     def count_id(item)
       "#{input_id(item)}-count"
     end
+
+    def trailing_id(item) = "#{input_id(item)}-trailing"
 
     def required_id
       "#{control_id}-required"
@@ -173,7 +182,7 @@ module Ui
       @size = resolve_key(:size, size, Ui::Choices::Variant::SIZES)
       @variant = resolve_key(:variant, variant, Ui::Choices::Variant::VARIANTS)
       @style = Ui::Choices::Variant.new(variant: @variant, multiple: multiple?, described: described?, size: @size)
-      @style.validate!(component: self.class.name, description: @option_methods.description?, count: @option_methods.count?)
+      @style.validate!(component: self.class.name, description: @option_methods.description?, count: @option_methods.count?, trailing: @option_methods.trailing?)
     end
 
     # The compact appearances' own track or row, merged over the base grid (Ui::Choices::Variant).

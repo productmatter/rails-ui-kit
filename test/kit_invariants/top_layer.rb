@@ -7,7 +7,8 @@ module KitInvariants
   #      scroll position itself isn't compared with arrival -- a driver's click scrolls its target
   #      into view, so that would fail on the test's own gestures;
   #   2. what is open is exactly what was declared, and each is claimed by a ui--overlay that
-  #      agrees, with no ui--overlay claiming open content that isn't;
+  #      agrees, with no ui--overlay claiming open content that isn't -- the toast container
+  #      aside, which is open exactly while it holds a toast;
   #   3. nothing stuck closing, and nothing data-state="open" that isn't rendered;
   #   4. aria-expanded="true" exactly when what it controls is open.
   module TopLayer
@@ -70,7 +71,14 @@ module KitInvariants
         for (const { selector, open } of declared) {
           if (open.length !== 1) report.open.push(`declared open "${selector}" matches ${open.length} open elements`)
         }
+        // The toast container is the kit's one top-layer element no ui--overlay owns: it is shown
+        // there while it holds a toast, to stay above every panel (ui-toast § Behavior, item 12).
+        const toastContainer = (element) => element.matches('[data-slot="toast-container"]')
         for (const element of document.querySelectorAll(OPEN)) {
+          if (toastContainer(element)) {
+            if (!element.querySelector('[data-slot="toast"]')) report.open.push(`the toast container is open holding no toast: ${describe(element)}`)
+            continue
+          }
           const controller = claimant(element)
           if (!declaredElements.includes(element)) report.open.push(`open but not declared: ${describe(element)}`)
           if (!controller) report.open.push(`open with no connected ui--overlay claiming it: ${describe(element)}`)

@@ -81,6 +81,17 @@ behaving as every closed-set keyword does. Each is recorded in spec.md where it 
 - **Decided 2026-09-15:** `notice` renders in the success colour and `alert` in the error colour
   (spec.md § Behavior item 3). `warning` was added as a type so an explicit amber type exists, as
   the ruling assumed. The Modal+Turbo demos now send `type: :notice` for their flash messages.
+- **Built 2026-12-18 (v0.5.5): toasts above an open panel** (spec.md § Behavior, item 12,
+  amended; § Business rules, rule 9). Asked for by a product's Reminders panel, whose Off choice
+  confirms itself with a toast while the panel is open. TP4 was written first and passed: a
+  popover shown from inside the open dialog is reachable. The container is now a
+  `popover="manual"` while it holds a toast, raised over every layer that opens after it, and
+  lives inside the topmost open modal; toasts reconnect across a move without announcing or
+  restarting their countdown. Found on the way: a modal's inertness had also taken the live regions
+  out of the accessibility tree, so a toast fired over a Modal was never announced; now it is.
+  The stress page's "toast across a Modal" flow and `ui-stress-page` § Behavior were updated to
+  the new outcome, and kit invariant 2 learnt that the toast container is open exactly while it
+  holds a toast. `toast_over_panels_test.rb` (TOP1–TOP10) and TP4 hold it.
 
 ## In progress
 
@@ -91,6 +102,9 @@ None.
 2026-09-15: unit lane green apart from two Floating UI pin failures that belong to another
 worker's in-flight change; every toast browser file green in the normal and SLOW lanes; rubocop
 clean on every toast file.
+
+2026-12-18: unit lane and rubocop green; every toast, overlay, modal, confirm, phone-sheet and
+stress browser file green, and the full browser lane (see the PR for the run).
 
 ## Dead ends
 

@@ -338,6 +338,45 @@ hover, on keyboard focus and while the page is hidden. An `href` that isn't rela
       Modal is open. An action toast, which persists by default, becomes reachable when
       the Modal closes. A toast action a user can see but can't reach is worse than one
       hidden behind the modal.
+    - **Amended 2026-12-18 (v0.5.5): above every open panel, and reachable there.** A product
+      panel (a customer's Reminders sheet) confirms a choice with a toast while the panel is
+      still open, and occlusion hid it: under a phone sheet's scrim, and dimmed behind a
+      Modal's backdrop on a desktop. The probe's finding still holds (TP1, TP2): a popover
+      shown from *outside* an open modal is painted but inert. TP4 adds the other half: the
+      same popover shown from *inside* the open dialog is painted above it, hit-tested,
+      clickable and focusable, because a modal blocks only what is outside it. So:
+      - **The container is a `popover="manual"` while it holds a toast**, set by
+        `ui--toast-container` (never in the server's markup, so without JavaScript the stack is
+        in page flow as before), and shown again — which puts it last in the top layer —
+        whenever a layer opens after it: `ui--overlay:opened`, and a `toggle` to open from any
+        popover or `<dialog>`, the host's own included. Empty, it has no `popover` attribute and
+        sits in page flow, where its live regions are always rendered. The kit's classes reset
+        the browser's `[popover]` style, so it is the same corner stack. A host that rendered the
+        container as a popover of its own (the workaround some apps used before 0.5.5) keeps
+        its attribute, and the container is kept shown, as its own controller would.
+      - **While a modal `<dialog>` is open, the container lives inside the topmost one**
+        (appended to the `<dialog>` itself, never into its content frames), and goes back where
+        the layout put it — a comment marks the spot — once none is. The browser exposes no
+        top-layer order, so open modals rank in the order the container saw them open. The move
+        follows `ui--overlay:opened` and, in the capture phase so it runs before a Modal
+        removes itself, `ui--overlay:closed`, a `<dialog>`'s `close`, `turbo:before-cache` and
+        `turbo:before-render`; it follows `turbo:morph` back in. A container removed with its
+        dialog by anything else (a stream that removed the Modal) goes home from its own
+        `disconnect`, while its page is still there.
+      - **A move is invisible.** Each toast's controller reconnects without announcing or
+        entering again, its countdown carrying on from the time left; focus inside a toast is
+        put back; the live regions are emptied, because a `role="alert"` re-inserted with words
+        in it is read out again, and every toast in them has been announced (item 13).
+      - **What it fixes beyond the paint:** a modal's inertness also took the live regions out
+        of the accessibility tree, so a toast fired while a Modal was open was never announced.
+        Inside the dialog they are exposed.
+      - **Pressing a toast while a Dropdown, Popover or phone sheet is open closes that layer**,
+        as a press anywhere outside it does: the browser's light dismiss. The press itself
+        reaches the toast — `ui--overlay`'s scrim already stands aside for a press inside an
+        open layer. Hosting the container inside an open popover too would avoid the dismiss,
+        but would put a `region` inside a `menu` or `listbox`, which their roles forbid.
+      - A browser without `popover` keeps the container in page flow under `z-[70]`; it still
+        moves into an open modal, so it stays usable there.
     - **The docs say plainly that a toast action must never be the only way to do
       something.** A toast can be missed, closed or occluded (§ Assumptions), so every
       action it offers exists somewhere on the page too.
@@ -462,7 +501,9 @@ reconfigures or builds.** `ui-confirm-dialog` adopts them and doesn't restate th
    the remaining time.
 9. **No toast is shown where its action can't be reached.** The container is promoted
    above a Modal only once the top-layer reachability probe has passed in the browser lane.
-   It failed on 2026-09-14, so occlusion is the behaviour (§ Behavior, item 12).
+   It failed on 2026-09-14 for a popover outside the dialog, so occlusion was the behaviour;
+   on 2026-12-18 it passed for a popover inside the dialog (TP4), so the container lives
+   inside the topmost open modal and is promoted from there (§ Behavior, item 12, amended).
 10. **The same payload renders the same markup from all three entry points,** generated ids
    aside.
 11. **Toast has no class-string theming keyword that replaces classes.** A class a caller
@@ -505,9 +546,13 @@ reconfigures or builds.** `ui-confirm-dialog` adopts them and doesn't restate th
   doesn't escape it.** Verified 2026-09-14 in headless Chrome 152 by the top-layer
   reachability probe: a `popover="manual"` element shown above an open modal is painted but
   not hit-testable or focusable, with the kit Modal and with a bare `<dialog>`. Safari and
-  Firefox weren't probed. Because promotion isn't built, no engine can do better than the
-  fallback in § Behavior item 12, which applies to every browser. Don't add a focus
-  exception or per-engine branching.
+  Firefox weren't probed. Don't add a focus exception or per-engine branching.
+  **Amended 2026-12-18:** a popover shown from *inside* the open dialog is not blocked (TP4,
+  headless Chrome 158), which is what the container now does. The HTML standard defines it
+  that way — a modal dialog blocks what is outside its subtree, and a popover's top-layer
+  placement doesn't move it out of the DOM — so Safari and Firefox are expected to agree, but
+  neither was run. **At a contradiction** in either, record it and escalate; the fallback is
+  the 2026-09-14 behaviour.
 - **`message:` I18n lookup is kept for a Symbol only** (reversed 2026-09-15, § Behavior item 2).
   0.2.0 translated any String that happened to be a key; that turned ordinary words into
   translations.
@@ -549,6 +594,7 @@ reconfigures or builds.** `ui-confirm-dialog` adopts them and doesn't restate th
 - Tokens and theming. No palette literal and no `dark:` utility in either toast component file. The six kit extension tokens exist under `:root` and `.dark`, and meet their contrast minimums in both modes. A host that redefines `--success` wins. `container_class:` merges. A toast with actions passes `assert_accessible` in light and dark. Run: `! grep -nE -- '-(white|black)\b|-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|green|blue|indigo)-[0-9]{2,3}\b|\bdark:' app/components/ui/toast_component.rb app/components/ui/toast_component.html.erb app/components/ui/toast_container_component.rb app/components/ui/toast_container_component.html.erb && bundle exec rake test:system TEST=test/system/tokens_test.rb && bundle exec rake test:system TEST=test/system/toast_accessibility_test.rb`
 - Chrome strings. `region_label` and `actions_hint` are in the inventory and on the docs page, win per instance on both components, reach the attributes the controllers read, and switch with locale. Run: `bundle exec rake test TEST=test/i18n/chrome_contract_test.rb && bundle exec rake test TEST=test/components/ui/chrome_override_test.rb`
 - A page with a toast visible, navigated away from and restored from Turbo's cache, shows no toast. Run: `bundle exec rake test:system TEST=test/system/toast_turbo_cache_test.rb`
+- **Above open panels (item 12, amended 2026-12-18).** TP4: a popover shown from inside the open kit Modal is painted above it, hit-tested, clickable and focusable, and keeps focus. Then, on the Toast page's Reminders panel: a toast arriving while the Modal is open is what a press over it lands on, F8 reaches its action, Escape closes the toast and not the Modal, and focus isn't taken on arrival; a toast shown before the Modal opens moves inside it without being announced again and keeps its countdown; the Modal closing leaves it showing, back where the layout put it; a confirm over the Modal hosts it and hands it back when it closes; a phone sheet and a Dropdown stretched over the whole viewport stay under it; several toasts keep their order; the live regions announce once and are in the accessibility tree while the Modal is open; reduced motion; a Turbo Stream append; a navigation leaves one container. Run: `bundle exec rake test:system TEST=test/system/toast_top_layer_probe_test.rb` and `bundle exec rake test:system TEST=test/system/toast_over_panels_test.rb`
 - The whole suite stays green. The audit's toast guards (T1, T2) keep what they assert, and only selectors for the renamed `description` target change. Run: `bundle exec rubocop && bundle exec rake test && bundle exec rake test:system`
 
 ### judgeable
@@ -567,13 +613,15 @@ reconfigures or builds.** `ui-confirm-dialog` adopts them and doesn't restate th
   LTR and RTL. He accepts the layout and the colour mapping.
 - Jonathan, using VoiceOver, hears one announcement per toast and the actions hint, reaches
   an Undo with F8, and returns to his place with Escape.
-- Promotion wasn't built (the probe failed), so there is no Safari or Firefox promotion gate.
+- Promotion is built (2026-12-18, from inside the topmost modal), and only headless Chrome
+  proved it. Jonathan opens the Toast page's "Over an open panel" in Safari and Firefox, on a
+  phone and a desktop, chooses Off, and presses the toast's close; and, with VoiceOver, hears
+  "Reminders off" once.
 
 ## Out of scope / deferred
 
-- **Timed toasts pausing while a Modal occludes them** isn't planned. Under promotion
-  they aren't occluded. Under the fallback, a timed toast without actions carries nothing
-  to reach, and its words are already in the live region.
+- **Timed toasts pausing while a Modal occludes them** isn't planned, and since 2026-12-18
+  a Modal no longer occludes them (§ Behavior, item 12, amended).
 - **`class` on a JavaScript action** is not planned (decided 2026-09-14, `open-questions.md`).
 - **Toast queueing, a maximum visible count and deduplication** are not planned.
 - ~~A `flash:` keyword that maps `notice`/`alert` automatically is not planned.~~ Built

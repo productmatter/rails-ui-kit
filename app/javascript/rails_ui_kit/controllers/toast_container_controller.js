@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { supportsTopLayer } from "rails_ui_kit/overlay/overlay_stack"
 
 const TOAST_EVENT = "rails-ui-kit:toast"
 
@@ -40,6 +41,12 @@ export function allowedHref(href) {
 // Ui::ToastContainerComponent rendered. JavaScript writes text, URLs, ids and data attributes into
 // those clones and removes the parts a payload leaves out. It never writes a class
 // (ui-toast § Business rules, rule 2).
+//
+// It also keeps the toasts above whatever panel is open (§ Behavior, item 12, amended 2026-12-18).
+// The container is a popover="manual", so it is in the top layer, and it is raised again whenever
+// a layer opens over it. A modal <dialog> makes everything outside it inert -- a toast merely
+// painted on top of one can't be pressed or focused -- so while one is open the container lives
+// inside the topmost, and goes back where the layout put it once none is.
 export default class extends Controller {
   static targets = ["template", "actionTemplate", "stack", "politeRegion", "assertiveRegion"]
   // Ui::ToastContainerComponent renders these from I18n and from Ui::Base.raise_on_unknown_variant?.
@@ -50,14 +57,37 @@ export default class extends Controller {
     strict: Boolean
   }
 
-  connect() {
+  initialize() {
     this.onToastEvent = (event) => this.showToast(event.detail)
     this.onKeydown = this.reachOnF8.bind(this)
-    this.onBeforeCache = () => this.toasts.forEach((toast) => toast.remove())
+    // Home first, so the page Turbo caches has its container where the layout put it, not inside a
+    // modal about to remove itself.
+    this.onBeforeCache = () => {
+      this.goHome()
+      this.toasts.forEach((toast) => toast.remove())
+    }
+    this.onBeforeRender = () => this.goHome()
+    this.onLayerOpened = this.layerOpened.bind(this)
+    this.onLayerClosed = this.layerClosed.bind(this)
+    this.onLayersChanged = () => this.followLayers()
+    this.onBeforeMorphAttribute = this.keepPopover.bind(this)
+    this.modalOrder = new Map()
+    this.sequence = 0
+  }
 
+  connect() {
     document.addEventListener(TOAST_EVENT, this.onToastEvent)
     document.addEventListener("keydown", this.onKeydown)
-    document.addEventListener("turbo:before-cache", this.onBeforeCache)
+    // Capture: a Modal removes itself on these, and the container inside it has to be out first.
+    document.addEventListener("turbo:before-cache", this.onBeforeCache, true)
+    document.addEventListener("turbo:before-render", this.onBeforeRender, true)
+    document.addEventListener("ui--overlay:closed", this.onLayersChanged, true)
+    document.addEventListener("ui--overlay:opened", this.onLayerOpened)
+    // Neither event bubbles; capture is how a document hears a popover or a <dialog> of the host's own.
+    document.addEventListener("toggle", this.onLayerOpened, true)
+    document.addEventListener("close", this.onLayerClosed, true)
+    document.addEventListener("turbo:morph", this.onLayersChanged)
+    this.element.addEventListener("turbo:before-morph-attribute", this.onBeforeMorphAttribute)
 
     this.previousTriggerToast = window.triggerToast
     this.boundShowToast = (first, second) => this.showToast(first, second)
@@ -68,24 +98,159 @@ export default class extends Controller {
       this.stackObserver.observe(this.stackTarget, { childList: true })
       this.syncLandmark()
     }
+
+    this.covered = true
+    this.followLayers()
   }
 
   disconnect() {
     document.removeEventListener(TOAST_EVENT, this.onToastEvent)
     document.removeEventListener("keydown", this.onKeydown)
-    document.removeEventListener("turbo:before-cache", this.onBeforeCache)
+    document.removeEventListener("turbo:before-cache", this.onBeforeCache, true)
+    document.removeEventListener("turbo:before-render", this.onBeforeRender, true)
+    document.removeEventListener("ui--overlay:closed", this.onLayersChanged, true)
+    document.removeEventListener("ui--overlay:opened", this.onLayerOpened)
+    document.removeEventListener("toggle", this.onLayerOpened, true)
+    document.removeEventListener("close", this.onLayerClosed, true)
+    document.removeEventListener("turbo:morph", this.onLayersChanged)
+    this.element.removeEventListener("turbo:before-morph-attribute", this.onBeforeMorphAttribute)
     this.stackObserver?.disconnect()
 
     if (window.triggerToast === this.boundShowToast) window.triggerToast = this.previousTriggerToast
+
+    // Removed along with the panel it was living in -- a stream that removed the Modal, say -- while
+    // the page it came from is still here: back home, toasts and all. A page being replaced takes
+    // its home with it, and a container its host removed on purpose was never away from home.
+    if (!this.element.isConnected && this.home?.isConnected) this.goHome()
   }
 
   get toasts() {
     return this.hasStackTarget ? Array.from(this.stackTarget.querySelectorAll('[data-controller~="ui--toast"]')) : []
   }
 
-  // A landmark only while it holds a toast, so a landmark list carries no empty region.
+  // A landmark only while it holds a toast, so a landmark list carries no empty region; and in the
+  // top layer only while it holds one, raised by a toast arriving after a layer opened over it.
   syncLandmark() {
     this.stackTarget.hidden = this.stackTarget.children.length === 0
+    this.placeInTopLayer()
+  }
+
+  // --- Above open panels (§ Behavior, item 12) ---------------------------------------------
+
+  layerOpened(event) {
+    if (event.target === this.element) return
+    if (event.type === "toggle" && (event.newState !== "open" || !event.target.matches("[popover], dialog"))) return
+
+    this.covered = true
+    this.followLayers()
+  }
+
+  layerClosed(event) {
+    if (event.target.matches?.("dialog")) this.followLayers()
+  }
+
+  // Inside the topmost open modal, or home; then raised, if anything may have opened over it.
+  followLayers() {
+    const host = this.topmostModal()
+    const moved = host ? this.moveInto(host) : this.goHome()
+    this.placeInTopLayer(moved)
+  }
+
+  // In the top layer while it holds a toast, raised whenever something may have opened over it;
+  // in page flow while it is empty, where its live regions still are.
+  placeInTopLayer(moved = false) {
+    if (!this.holdsToasts && !this.hostsOwnPopover) return this.lower()
+    if (moved || !this.inTopLayer || (this.covered && this.holdsToasts)) this.raise()
+  }
+
+  // A host that rendered the container as a popover of its own keeps it shown, empty or not, as
+  // its own controller would.
+  get hostsOwnPopover() {
+    return this.element.hasAttribute("popover") && !this.ownsPopover
+  }
+
+  get inTopLayer() {
+    return !supportsTopLayer() || this.element.matches(":popover-open")
+  }
+
+  get holdsToasts() {
+    return this.hasStackTarget && this.stackTarget.children.length > 0
+  }
+
+  // The browser exposes no top-layer order, so the open modals are ranked in the order this
+  // container saw them open; ones open before it connected rank in document order.
+  topmostModal() {
+    const open = Array.from(document.querySelectorAll("dialog")).filter((dialog) => dialog.matches(":modal"))
+    for (const dialog of this.modalOrder.keys()) if (!open.includes(dialog)) this.modalOrder.delete(dialog)
+    open.forEach((dialog) => { if (!this.modalOrder.has(dialog)) this.modalOrder.set(dialog, (this.sequence += 1)) })
+
+    return open.sort((first, second) => this.modalOrder.get(first) - this.modalOrder.get(second)).pop() || null
+  }
+
+  // A comment marks home while the container is away, so it goes back exactly where the layout put it.
+  moveInto(host) {
+    if (this.element.parentNode === host) return false
+
+    if (!this.home?.isConnected) {
+      this.home = document.createComment(" ui-toasts ")
+      this.element.before(this.home)
+    }
+    this.relocate(() => host.append(this.element))
+    return true
+  }
+
+  goHome() {
+    if (!this.home?.isConnected) return false
+
+    const home = this.home
+    this.home = null
+    this.relocate(() => home.replaceWith(this.element))
+    return true
+  }
+
+  // A move is a removal and an insertion, so focus inside a toast is put back, and the live regions
+  // are emptied: a role="alert" inserted with words in it is read out again by screen readers, and
+  // every toast in them has already been announced (§ Behavior, item 13).
+  relocate(move) {
+    const focused = this.element.contains(document.activeElement) ? document.activeElement : null
+    move()
+    this.liveRegions.forEach((region) => { region.textContent = "" })
+    if (focused?.isConnected) focused.focus({ preventScroll: true })
+  }
+
+  get liveRegions() {
+    return [this.hasPoliteRegionTarget && this.politeRegionTarget, this.hasAssertiveRegionTarget && this.assertiveRegionTarget].filter(Boolean)
+  }
+
+  // Shown again, which puts it last in the top layer: above every layer that opened since. A
+  // browser without popover keeps the container in page flow under its one stacking value.
+  raise() {
+    this.covered = false
+    if (!supportsTopLayer() || !this.element.isConnected) return
+
+    const focused = this.element.contains(document.activeElement) ? document.activeElement : null
+    if (!this.element.hasAttribute("popover")) {
+      this.element.popover = "manual"
+      this.ownsPopover = true
+    }
+    if (this.element.matches(":popover-open")) this.element.hidePopover()
+    this.element.showPopover()
+    if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true })
+  }
+
+  // Only a popover attribute this controller added is taken away: a host that rendered the
+  // container as a popover of its own -- the workaround before 0.5.5 -- keeps it.
+  lower() {
+    if (!this.ownsPopover) return
+
+    this.element.removeAttribute("popover")
+    this.ownsPopover = false
+  }
+
+  // The server's markup has no popover attribute; a morph that took the one added here away would
+  // hide the stack.
+  keepPopover(event) {
+    if (this.ownsPopover && event.target === this.element && event.detail.attributeName === "popover") event.preventDefault()
   }
 
   // --- Entry point 3 -----------------------------------------------------------------------

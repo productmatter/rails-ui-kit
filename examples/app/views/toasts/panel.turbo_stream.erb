@@ -1,0 +1,25 @@
+<%# The Toast page's "over an open panel" demo: a Reminders panel, a sheet on a phone and a small
+    dialog from sm up, whose Off choice confirms itself with a toast while the panel is still open.
+    It is the shape a product panel takes (Choices' rows, a toast arriving over the dialog), and the
+    fixture test/system/toast_over_panels_test.rb drives. %>
+<% content = Ui::ModalContentComponent.new(id: "reminders_panel", title: "Reminders",
+                                           description: "From Dana Ruiz, about your Auto and Renters details") %>
+<% cadence = Struct.new(:id, :name, :next_one) %>
+<%= turbo_stream.update "modal" do %>
+  <%= render Ui::ModalComponent.new(sheet_on_phone: true, class: "sm:w-[24rem]",
+                                    aria: { labelledby: content.title_id, describedby: content.description_id }) do %>
+    <%= render content do |modal| %>
+      <%= render Ui::ChoicesComponent.new(name: "reminders[cadence]", variant: :rows, checked: "on",
+                                          collection: [cadence.new("on", "On", "Next one Thursday"),
+                                                       cadence.new("wait", "Wait 3 days", "Next one Sunday"),
+                                                       cadence.new("off", "Off", nil)],
+                                          value_method: :id, text_method: :name, trailing_method: :next_one,
+                                          aria: { labelledby: content.title_id },
+                                          onchange: "if (event.target.value === 'off') window.triggerToast({ type: 'success', description: 'Reminders off' })") %>
+      <% modal.with_footer do %>
+        <%= render(Ui::ButtonComponent.new(variant: :outline, id: "reminders_panel_done", class: "max-sm:w-full",
+                                           data: { action: "click->ui--modal#close" })) { "Done" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

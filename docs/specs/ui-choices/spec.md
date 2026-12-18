@@ -155,7 +155,10 @@ mode.
      there's no object to call them on.
    - **`size:`** is any step of the shared control scale — `xs`, `sm`, `default`, `lg`,
      `xl` or `"2xl"` (item 17).
-   - **`variant:`** is `:list`, the default, or `:card` (items 15 and 16).
+   - **`variant:`** is `:list`, the default, or `:card` (items 15 and 16); `:segmented` and
+     `:chips` (item 17) and `:rows` (item 16, amended 2026-12-18) came later.
+   - **`trailing_method:`** (2026-12-18) is a row's trailing value, `variant: :rows` only
+     (item 16).
    - **`required_message:`** is the per-instance override for the one chrome string
      (item 14).
    - **`required:`, `disabled:` and `form:`** follow items 11–13.
@@ -432,6 +435,45 @@ mode.
       `stroke`/`color` alone, so a `currentColor` stroke does **not** become `CanvasText`
       and the mark went white-on-white. The mark names the system colour itself
       (`forced-colors:text-[CanvasText]`), and the acceptance check measures it.
+
+    **Amended 2026-12-18 (v0.5.5): `variant: :rows`, with `trailing_method:`.** A product
+    panel (a customer's Reminders settings: "On · Next one Thursday", "Wait 3 days · Next one
+    Sunday", "Off") needs choices as rows of one bordered box with a quieter value at the
+    inline-end of the same line. No appearance could draw it: `:list` puts extra text under
+    the label, and only `:chips` has a trailing value, with the input hidden. Rows is list's
+    markup in a box, on the same inputs, names, ids, hidden field, keyboard and Field wiring
+    (`ui-component-library` rule 4).
+    - **The box.** The fieldset is one `rounded-md border border-border` box with no gap, and
+      a `border-border` rule above every row but the first (`first-of-type:`, so the hidden
+      fields and the required hint, which aren't labels, never shift it). It takes no fill:
+      it groups controls rather than being one, so it sits on whatever surface holds it — a
+      page, a dialog, a phone sheet — in light and dark. It is as tall as its rows (`self-start`), so a
+      taller neighbour in a grid never stretches them. The indicators are the controls and
+      keep list's boundary and fill.
+    - **A row** is the `<label>`, so the whole row is the target: the indicator, the optional
+      icon and the text column (with an optional description line) at the inline-start, then
+      the trailing value. 18px of block padding around a 20px line makes a one-line row 56px,
+      a comfortable touch target well above WCAG 2.5.8's 24px; a longer row grows with its
+      content. Rows are top-aligned, so the indicator and the trailing value stay on the first
+      line when text wraps.
+    - **The trailing value** comes from `trailing_method:` (a symbol or a proc, like every
+      `*_method:` keyword, called on the collection element — so it needs `collection:`). It
+      is `text-muted-foreground`, end-aligned at the inline-end (`ms-auto`, `text-end`), and
+      at its own width up to three-fifths of the row (`shrink-0 max-w-3/5`): the label gives
+      way first, so "On · Next one Thursday" stays on one line at 320px, and a long value
+      wraps inside its three-fifths rather than squeezing the label out. A
+      choice whose method returns `nil` has no trailing element. It **describes** the input
+      (`aria-describedby`, after the description line) rather than joining its name, as a
+      chip's count does: "On" is the choice, "Next one Thursday" is what choosing it means.
+      The name is `trailing_method:`, not `value_method:` (taken: Rails' submitted value) or
+      `count_method:` (a count is a number that names a chip): it names where the text sits,
+      in logical terms, as `ms-`/`me-` do. `trailing_method:` outside `:rows` raises, as
+      `count_method:` outside `:chips` does.
+    - **States.** Checked is the indicator's (list's). Keyboard focus is an inset 2px `--ring`
+      outline on the row (the input's own outline is suppressed, as a card's is), so the ring
+      reads on the box rather than as a halo around a 16px radio. Disabled is the row at 50%
+      opacity with a not-allowed cursor. Invalid is the box's border and every indicator in
+      `--destructive`, read from the fieldset's `aria-invalid`, never from `:invalid`.
 17. **`size:` is accepted and changes nothing on Choices** (decided 2026-09-18, Jonathan
     Simmons). Every step of the shared control scale is validated — `xs`, `sm`,
     `default`, `lg`, `xl` and, from 2026-09-25, `"2xl"` — so a form can hand every control
@@ -454,6 +496,9 @@ mode.
     item. The forms-and-send redesign pulled both (a zoom "Fit · 150% · 200%" and the
     mapping filter chips); building them on Choices keeps one implementation of names,
     ids, the hidden field, keyboard and Field wiring (`ui-component-library` rule 4).
+    `variant: :rows` (2026-12-18) is a list, not a compact control: it reads no control-height
+    token, `size:` changes nothing on it, and its rows are sized by their content, with the
+    one-line row at 56px (item 16).
 18. **Long text and narrow widths: controls truncate, lists wrap**
     (`ui-localization` § Behavior, item 12). Choices is a list, so it never truncates.
     - Choice text and description wrap. An unbreakable string breaks rather than
@@ -648,6 +693,8 @@ Inherits `ui-component-library` § Assumptions, and `ui-select`'s and
 - Measured computed styles: a card rings with `--ring` on keyboard focus and not after a click; a checked card's border is `--primary` and an invalid group's checked card is `--destructive`; indicator boundary, checked border and ring reach 3:1 on every token surface; the focus outline and the check mark stay visible under forced colours — run: `bundle exec rake test:system TEST=test/system/choices_variant_test.rb`
 - At a 320px viewport, a 200-character choice and a 60-character unbreakable token wrap inside their card with no horizontal overflow of the fieldset; the indicator neither shrinks nor leaves the first line; every choice, row or card, measures at least the 24px floor — run: `bundle exec rake test:system TEST=test/system/choices_layout_test.rb`
 - `ui--form-change` turns dirty when a choice changes and pristine when it changes back, and Back from a cached page restores the choices the user left — run: `bundle exec rake test:system TEST=test/system/choices_turbo_test.rb`
+- `variant: :rows` (item 16, amended 2026-12-18): the same inputs, names, ids, hidden field and carriers as list; the box root with no gap; a trailing value from `trailing_method:` describing its input after the description line and absent for a `nil`; `trailing_method:` refused outside rows and without a collection; and list, card, segmented and chips markup unchanged — run: `bundle exec rake test TEST=test/components/ui/choices_rows_test.rb` (and the existing `choices_component_test` and `choices_compact_variants_test`, unedited)
+- In the browser, rows: a one-line row is 56px tall and a click anywhere on it (label, trailing value, padding) checks its input; Arrow keys move and check; the keyboard ring is on the row and not after a click; the checked indicator is `--primary` and an invalid group's box border is `--destructive`; at 320px a long label and a long trailing value wrap inside the box with no horizontal overflow and the indicator stays on the first line; light and dark pass `assert_accessible`; every class is logical (item 19), so no right-to-left claim is added — run: `bundle exec rake test:system TEST=test/system/choices_rows_test.rb`
 - `registerControllers` registers `ui--choices` — run: `bundle exec rake test TEST=test/javascript/register_controllers_test.rb`
 
 ### judgeable

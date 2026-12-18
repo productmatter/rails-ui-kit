@@ -2,16 +2,17 @@
 
 module Ui
   module Choices
-    # The per-option methods a Choices caller may name -- `description_method:`, `icon_method:` and
-    # `count_method:` -- each called with the collection element an item came from. Held apart from
+    # The per-option methods a Choices caller may name -- `description_method:`, `icon_method:`,
+    # `count_method:` and `trailing_method:` -- each called with the collection element an item came from. Held apart from
     # the component the way Ui::Choices::Variant is, so the component stays about names, values and
     # wiring.
     class OptionMethods
-      def initialize(component:, description:, icon:, count:)
+      def initialize(component:, description:, icon:, count:, trailing: nil)
         @component = component
         @description = description
         @icon = icon
         @count = count
+        @trailing = trailing
       end
 
       def description?
@@ -20,6 +21,10 @@ module Ui
 
       def count?
         !@count.nil?
+      end
+
+      def trailing?
+        !@trailing.nil?
       end
 
       def description_for(item)
@@ -34,13 +39,18 @@ module Ui
         call_on(item, @count)
       end
 
+      def trailing_for(item)
+        call_on(item, @trailing)
+      end
+
       # Per-option methods need an object to call: an array, hash or enum source has none, which is
       # a caller error rather than a silent half-rendering.
       def validate!(items)
         return unless items.all? { |item| item.object.nil? }
 
-        if count?
-          raise ArgumentError, "#{@component}: count_method: needs collection:, because an array, hash or enum " \
+        needing = { 'count_method:' => @count, 'trailing_method:' => @trailing }.compact.keys.first
+        if needing
+          raise ArgumentError, "#{@component}: #{needing} needs collection:, because an array, hash or enum " \
                                'source has no object to call it on.'
         end
         return unless description? || @icon

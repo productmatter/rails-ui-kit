@@ -5,6 +5,7 @@ module Stress
   # or a morph while something is open, and Back (docs/specs/ui-stress-page § Behavior, item 13).
   module Flows
     TOAST = '#ui-toasts [data-slot=toast]'
+    MODAL_TOAST_BUTTON = '#stress-modal-toast'
     DISPLACEMENTS = %i[po_then_dm dm_then_po dm_then_t].freeze
     STREAMS = %i[status_field cluster_over_dm cluster_over_po modal city_field].freeze
     MORPHS = %i[modal form_select dropdown_select].freeze
@@ -32,18 +33,21 @@ module Stress
       [second]
     end
 
-    # A toast fired from inside a Modal is occluded, so F8 leaves focus in the Modal; once the
-    # Modal is gone the same toast is reachable (ui-toast § Behavior, item 12).
+    # A toast fired from inside a Modal shows above it and is reachable there: F8 reaches its action
+    # inside the Modal, and Escape closes the toast, not the Modal, with focus back where F8 came
+    # from. A second toast outlives the Modal and is reachable once it is gone (ui-toast § Behavior,
+    # item 12, amended 2026-12-18).
     def toast_sequence(profile, way)
       modal = Overlay.build(:M)
       visit_stress(profile)
       open_overlay(modal)
       fire_modal_toast
 
-      press(:f8)
-      await_event(:f8, 1)
-      check(profile, "toast over M, F8 (#{way})", open: [modal.content], topmost: modal.content)
+      reach_toast_and_close
+      check(profile, "toast over M, F8 then Escape (#{way})", open: [modal.content], topmost: modal.content,
+                                                              focus: MODAL_TOAST_BUTTON)
 
+      fire_modal_toast
       dismiss_overlay(modal, way)
       reach_toast_and_close
       check(profile, "toast after M #{way}", focus: modal.returns_focus_to)

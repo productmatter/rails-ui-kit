@@ -18,7 +18,7 @@ module Stress
     JS
 
     def fire_modal_toast
-      find('#stress-modal-toast').click
+      find(Flows::MODAL_TOAST_BUTTON).click
       await_toast_settled
     end
 

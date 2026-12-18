@@ -25,7 +25,7 @@ themes the kit by redefining variables, not by overriding components.
 |---|---|---|
 | `Ui::FieldComponent` | `ui--field` | A label, control, description and error as one accessible unit, built from `model:` and `attribute:` — name, id, label, value, errors and `required` all derived ([forms guide](docs/guides/forms.md)) |
 | `Ui::SelectComponent` | `ui--select` | A real `<select>` that submits, built from a collection, an enum or options, mirrored into a keyboard-driven listbox: a WAI-ARIA combobox by default, or with `search: true` a trigger whose popup carries a search field; `multiple: true` for several choices; `native: true` keeps the platform's own picker at every pointer |
-| `Ui::ChoicesComponent` | `ui--choices` | A radio or checkbox group over native inputs, with the names, ids and hidden field `collection_check_boxes` renders; `variant: :list` or `:card`, `:segmented` (a radio track, e.g. zoom) or `:chips` (toggle chips with a mark and a count) |
+| `Ui::ChoicesComponent` | `ui--choices` | A radio or checkbox group over native inputs, with the names, ids and hidden field `collection_check_boxes` renders; `variant: :list` or `:card`, `:segmented` (a radio track, e.g. zoom), `:chips` (toggle chips with a mark and a count) or `:rows` (one bordered box of 56px rows, with a quieter `trailing_method:` value at each row's end) |
 | `Ui::FileComponent` | `ui--file` | A file control over a native `<input type="file">`: a drop area while empty, a file row once chosen; `accept:`, `required:`, Field integration, and a refused drop `accept:` doesn't allow |
 | `Ui::InputComponent` | — | A native `<input>` on the tokens, sized from the shared control scale; in a form, render it through Field |
 | `Ui::TextareaComponent` | — | A native `<textarea>`, styled and sized like Input |
@@ -84,7 +84,7 @@ repository, pinned to a release tag, so an upgrade is a change you make on purpo
 1. **Add it to your Gemfile:**
 
    ```ruby
-   gem "rails_ui_kit", git: "git@github.com:productmatter/rails-ui-kit.git", tag: "v0.5.4"
+   gem "rails_ui_kit", git: "git@github.com:productmatter/rails-ui-kit.git", tag: "v0.5.5"
    ```
 
    Use `branch: "main"` instead of `tag:` only if you want unreleased work.
@@ -178,7 +178,7 @@ The Gemfile entry above uses SSH, which works on developer machines with an SSH 
 CI and headless environments use HTTPS with a token:
 
 ```ruby
-gem "rails_ui_kit", git: "https://github.com/productmatter/rails-ui-kit.git", tag: "v0.5.4"
+gem "rails_ui_kit", git: "https://github.com/productmatter/rails-ui-kit.git", tag: "v0.5.5"
 ```
 
 Bundler honours `BUNDLE_GITHUB__COM=<token>:x-oauth-basic` (set in CI) to authenticate HTTPS git
@@ -403,7 +403,7 @@ side of the screen. iOS moves the sheet up above the on-screen keyboard on its o
 A toast is one plain-data payload — `type`, `title`, `description`, `actions`, `duration`,
 `icon` — and it renders the same markup from every entry point. **Content on its own is the
 description.** **A toast with an action stays until it's dismissed.** **A toast action must never
-be the only way to do something**: a toast can be missed, closed, or hidden behind an open Modal.
+be the only way to do something**: a toast can be missed or closed.
 
 ```ruby
 # flash: Rails' own notice: and alert:, or a toast: payload, shown on the next page
@@ -425,6 +425,11 @@ document.dispatchEvent(new CustomEvent("rails-ui-kit:toast", { detail: { type: "
 
 An action's `href` must be relative or `http(s)`; anything else is rejected, loudly in development.
 F8 moves focus to the newest toast, and Escape closes it.
+
+Toasts show above whatever panel is open — a Modal, a confirm dialog, a Dropdown, a Popover, a
+phone sheet — and stay usable there: while a modal dialog is open the stack moves inside it (a
+modal makes everything outside it inert), and back when it closes. Pressing a toast while a
+Dropdown or sheet is open closes that layer, as any press outside it does.
 
 ### Triggering confirm dialogs
 

@@ -15,6 +15,12 @@ require_relative 'modal_turbo_helpers'
 #
 # These tests pin that finding rather than the hoped-for result. If they start failing, the
 # engine has changed how a modal dialog blocks the top layer, and item 12 is worth revisiting.
+#
+# TP4, 2026-12-18, headless Chrome 158: **the same popover shown from inside the open dialog passes
+# every check.** The modal blocks what is outside it, and a descendant of the dialog is not outside
+# it, wherever the top layer paints it. That is the seam item 12 (amended 2026-12-18) builds on:
+# while a modal is open, the toast container moves inside the topmost one, and shows as a
+# popover="manual" from there.
 class ToastTopLayerProbeTest < ApplicationSystemTestCase
   include ModalTurboHelpers
 
@@ -36,6 +42,21 @@ class ToastTopLayerProbeTest < ApplicationSystemTestCase
 
     insert_probe
     assert_probe_blocked
+  end
+
+  test 'TP4: the same popover shown from inside the open kit Modal is painted above it, hit-testable, clickable and focusable' do
+    open_modal(1)
+    insert_probe(inside: '#modal dialog')
+
+    assert page.evaluate_script("document.getElementById('probe').matches(':popover-open')"), 'the probe did not open'
+    assert hit?('#probe-button'), 'a popover inside the dialog is not hit-testable over it'
+    find('#probe-button').click
+    assert_equal 1, page.evaluate_script('window.__probeClicks')
+    focus('#probe-link')
+    assert focused?(find('#probe-link')), 'a popover inside the dialog did not take focus'
+    sleep 0.5
+    assert focused?(find('#probe-link')), "the Modal's focus handling took focus back"
+    assert_equal 'fixed', page.evaluate_script("getComputedStyle(document.getElementById('probe')).position")
   end
 
   # Proves the measurement can pass: with no modal open, the same probe is hit, clicked and focused.
@@ -69,8 +90,8 @@ class ToastTopLayerProbeTest < ApplicationSystemTestCase
 
   # A popover="manual" element centred on the viewport, which is over the dialog in both tests, so
   # a hit would mean it is reachable above the dialog itself and not merely above the backdrop.
-  def insert_probe
-    page.execute_script(<<~JS)
+  def insert_probe(inside: 'body')
+    page.execute_script(<<~JS, inside)
       window.__probeClicks = 0
       const probe = document.createElement('div')
       probe.id = 'probe'
@@ -78,7 +99,7 @@ class ToastTopLayerProbeTest < ApplicationSystemTestCase
       probe.style.cssText = 'position: fixed; inset: auto; margin: 0; padding: 8px; top: 50%; left: 50%; transform: translate(-50%, -50%)'
       probe.innerHTML = '<button id="probe-button" type="button">Undo</button> <a id="probe-link" href="#probe">View</a>'
       probe.querySelector('button').addEventListener('click', () => { window.__probeClicks += 1 })
-      document.body.appendChild(probe)
+      document.querySelector(arguments[0]).appendChild(probe)
       probe.showPopover()
     JS
   end
