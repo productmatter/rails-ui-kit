@@ -241,6 +241,24 @@ class ToastOverPanelsTest < ApplicationSystemTestCase
     assert hit?(close_button(toast))
   end
 
+  test 'TOP11 a container the host rendered as its own popover keeps the attribute, and still moves into the Modal' do
+    page.execute_script(<<~JS)
+      const container = document.querySelector('#{CONTAINER}')
+      container.setAttribute('popover', 'manual')
+      container.showPopover()
+    JS
+    open_panel
+    trigger_toast(type: 'info', description: 'Host popover', duration: 0)
+    toast = settled_toast
+    cover_viewport_with(DIALOG)
+    assert hosted_in_dialog?
+    assert hit?(close_button(toast))
+    close_button(toast).click
+    assert_no_selector TOAST
+    assert_equal 'manual', page.evaluate_script("document.querySelector('#{CONTAINER}').getAttribute('popover')"),
+                 "the kit took away a popover attribute it didn't add"
+  end
+
   test 'TOP10 navigating away with a Modal open and a toast showing leaves one container, at home, and Back shows none' do
     install_error_capture
     open_panel

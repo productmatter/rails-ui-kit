@@ -159,8 +159,14 @@ export default class extends Controller {
   // In the top layer while it holds a toast, raised whenever something may have opened over it;
   // in page flow while it is empty, where its live regions still are.
   placeInTopLayer(moved = false) {
-    if (!this.holdsToasts) return this.lower()
-    if (moved || this.covered || !this.inTopLayer) this.raise()
+    if (!this.holdsToasts && !this.hostsOwnPopover) return this.lower()
+    if (moved || !this.inTopLayer || (this.covered && this.holdsToasts)) this.raise()
+  }
+
+  // A host that rendered the container as a popover of its own keeps it shown, empty or not, as
+  // its own controller would.
+  get hostsOwnPopover() {
+    return this.element.hasAttribute("popover") && !this.ownsPopover
   }
 
   get inTopLayer() {
@@ -223,19 +229,28 @@ export default class extends Controller {
     if (!supportsTopLayer() || !this.element.isConnected) return
 
     const focused = this.element.contains(document.activeElement) ? document.activeElement : null
-    if (this.element.popover !== "manual") this.element.popover = "manual"
+    if (!this.element.hasAttribute("popover")) {
+      this.element.popover = "manual"
+      this.ownsPopover = true
+    }
     if (this.element.matches(":popover-open")) this.element.hidePopover()
     this.element.showPopover()
     if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true })
   }
 
+  // Only a popover attribute this controller added is taken away: a host that rendered the
+  // container as a popover of its own -- the workaround before 0.5.5 -- keeps it.
   lower() {
-    if (this.element.hasAttribute("popover")) this.element.removeAttribute("popover")
+    if (!this.ownsPopover) return
+
+    this.element.removeAttribute("popover")
+    this.ownsPopover = false
   }
 
-  // The server's markup has no popover attribute; a morph that took it away would hide the stack.
+  // The server's markup has no popover attribute; a morph that took the one added here away would
+  // hide the stack.
   keepPopover(event) {
-    if (event.target === this.element && event.detail.attributeName === "popover") event.preventDefault()
+    if (this.ownsPopover && event.target === this.element && event.detail.attributeName === "popover") event.preventDefault()
   }
 
   // --- Entry point 3 -----------------------------------------------------------------------

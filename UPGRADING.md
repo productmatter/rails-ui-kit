@@ -454,6 +454,11 @@ app if you render `Ui::ToastContainerComponent`. Three things to check:
   `<dialog>` while one is open. A test that waits for a toast by its selector is unaffected.
 - **A toast action is still never the only way to do something.** It is reachable over a panel
   now, but a toast can still be missed or closed.
+- **If you worked around this yourself** — rendering the container with `popover: "manual"` and
+  showing it from a controller of your own — you can delete the workaround. It kept the toast
+  painted on top, but a modal dialog still made it unclickable, which the kit's move into the
+  dialog fixes. Left in place it does no harm: the kit leaves a `popover` attribute it didn't add
+  alone, and the two controllers only ever both show it.
 
 ```bash
 # CSS or tests that assume the container is a direct child of <body>

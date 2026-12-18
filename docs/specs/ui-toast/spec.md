@@ -351,7 +351,9 @@ hover, on keyboard focus and while the page is hidden. An `href` that isn't rela
         whenever a layer opens after it: `ui--overlay:opened`, and a `toggle` to open from any
         popover or `<dialog>`, the host's own included. Empty, it has no `popover` attribute and
         sits in page flow, where its live regions are always rendered. The kit's classes reset
-        the browser's `[popover]` style, so it is the same corner stack.
+        the browser's `[popover]` style, so it is the same corner stack. A host that rendered the
+        container as a popover of its own (the workaround some apps used before 0.5.5) keeps
+        its attribute, and the container is kept shown, as its own controller would.
       - **While a modal `<dialog>` is open, the container lives inside the topmost one**
         (appended to the `<dialog>` itself, never into its content frames), and goes back where
         the layout put it — a comment marks the spot — once none is. The browser exposes no
