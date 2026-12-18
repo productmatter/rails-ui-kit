@@ -61,18 +61,37 @@ module Ui
              'has-disabled:cursor-not-allowed has-disabled:opacity-50 has-disabled:hover:bg-background ' \
              'group-aria-invalid/choices:border-destructive group-aria-invalid/choices:has-focus-visible:outline-destructive'
 
-      VARIANTS = { list: LIST, card: CARD, segmented: SEGMENT, chips: CHIP }.freeze
+      # Rows: list's row inside one bordered box (ROOTS), a rule above every row but the first. A
+      # `first-of-type:` rule, not `divide-y`: the hidden fields and the required hint are children
+      # of the fieldset too, and only the labels are rows. 18px of block padding around a 20px line
+      # is a 56px one-line row; it grows with its content. The ring is the row's, inset so it reads
+      # inside the box, and invalid takes it to --destructive (ui-choices § Behavior, item 16,
+      # amended 2026-12-18).
+      ROWS = 'cursor-pointer border-t border-border first-of-type:border-t-0 px-4 py-4.5 ' \
+             'has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring ' \
+             'has-disabled:opacity-50 group-aria-invalid/choices:has-focus-visible:outline-destructive'
+
+      VARIANTS = { list: LIST, card: CARD, segmented: SEGMENT, chips: CHIP, rows: ROWS }.freeze
+
+      # The per-option methods that only one appearance has somewhere to put.
+      METHOD_HOMES = {
+        count: [:chips, 'count_method: is for variant: :chips, the one appearance with a count.'],
+        trailing: [:rows, 'trailing_method: is for variant: :rows, the one appearance with a trailing value.']
+      }.freeze
 
       # The compact appearances, which hide the input and are sized from the control scale.
       COMPACT = %i[segmented chips].freeze
 
-      # The root each compact appearance needs instead of the stacking grid: a track for segments, a
-      # wrapping row for chips. Merged over the component's base, so a caller's `class:` -- columns,
-      # say -- still wins (tailwind_merge resolves `flex` against a caller's `grid`).
+      # The root an appearance needs instead of the stacking grid: a track for segments, a wrapping
+      # row for chips, one bordered box with no gap for rows. Merged over the component's base, so a
+      # caller's `class:` -- columns, say -- still wins (tailwind_merge resolves `flex` against a
+      # caller's `grid`). Rows take no fill: the box groups controls rather than being one, so it
+      # sits on whatever surface holds it.
       ROOTS = {
         segmented: 'inline-flex w-fit max-w-full items-stretch gap-0.5 border border-border bg-muted p-0.5 ' \
                    'aria-invalid:border-destructive',
-        chips: 'flex flex-wrap gap-1.5'
+        chips: 'flex flex-wrap gap-1.5',
+        rows: 'gap-0 self-start rounded-md border border-border aria-invalid:border-destructive'
       }.freeze
 
       # The control scale's steps, for the compact appearances only (list and card ignore `size:`,
@@ -113,7 +132,7 @@ module Ui
                    'group-aria-invalid/choices:focus-visible:outline-destructive'
 
       # In a card the ring belongs to the card, which is what the user sees as the control, so
-      # the input's own outline is suppressed here and only here.
+      # the input's own outline is suppressed here; a row draws its own ring the same way.
       CARD_INPUT = 'focus-visible:outline-none'
 
       # A tick for a checkbox, a dot for a radio -- both drawn as a stroke, so forced colours
@@ -128,14 +147,11 @@ module Ui
       end
 
       # A segmented control is one choice of several, by definition; a segment and a chip have no
-      # line under the text for a description; and only a chip has somewhere to put a count. Each is
-      # a caller error rather than a silent half-rendering.
-      def validate!(component:, description:, count:)
-        raise ArgumentError, "#{component}: variant: :segmented is one choice of several — use variant: :chips with multiple: true for toggles." if @variant == :segmented && @multiple
-        raise ArgumentError, "#{component}: variant: :#{@variant} has no description line, so description_method: has nowhere to go." if compact? && description
-        return unless count && @variant != :chips
-
-        raise ArgumentError, "#{component}: count_method: is for variant: :chips, the one appearance with a count."
+      # line under the text for a description; only a chip has somewhere to put a count; and only a
+      # row has a trailing value. Each is a caller error rather than a silent half-rendering.
+      def validate!(component:, description:, count:, trailing: false)
+        problem = shape_problem(description) || method_problem(count: count, trailing: trailing)
+        raise ArgumentError, "#{component}: #{problem}" if problem
       end
 
       # Whether the input is hidden and the label is the control: segmented and chips.
@@ -145,9 +161,7 @@ module Ui
 
       # The root's own classes, merged over the component's base; nil for list and card.
       def root_class
-        return unless compact?
-
-        [ROOTS[@variant], compact_size[:root]].compact.join(' ')
+        [ROOTS[@variant], compact_size[:root]].compact.join(' ').presence
       end
 
       def choice_class
@@ -160,7 +174,7 @@ module Ui
         return COMPACT_INPUT if compact?
 
         [INPUT, @multiple ? 'rounded-sm' : 'rounded-full',
-         @variant == :card ? CARD_INPUT : LIST_INPUT].join(' ')
+         %i[card rows].include?(@variant) ? CARD_INPUT : LIST_INPUT].join(' ')
       end
 
       def mark
@@ -168,6 +182,20 @@ module Ui
       end
 
       private
+
+      def shape_problem(description)
+        return 'variant: :segmented is one choice of several — use variant: :chips with multiple: true for toggles.' if @variant == :segmented && @multiple
+
+        "variant: :#{@variant} has no description line, so description_method: has nowhere to go." if compact? && description
+      end
+
+      def method_problem(**given)
+        given.each do |key, set|
+          home, message = METHOD_HOMES.fetch(key)
+          return message if set && @variant != home
+        end
+        nil
+      end
 
       def compact_size
         COMPACT_SIZES.dig(@variant, @size) || {}
@@ -179,8 +207,11 @@ module Ui
       # `flex h-5 items-center` wrapper matching text-sm's line height, so items-start already
       # centers it on the first line, which is what items-baseline would otherwise be reaching
       # for by way of the wrapper's synthesized baseline.
+      #
+      # A row is top-aligned too, always: its block padding, not centring, makes a one-line row 56px,
+      # so the indicator and the trailing value stay on the first line when a long label wraps.
       def align_class
-        @variant == :card || @described ? 'items-start' : 'items-center'
+        %i[card rows].include?(@variant) || @described ? 'items-start' : 'items-center'
       end
     end
   end

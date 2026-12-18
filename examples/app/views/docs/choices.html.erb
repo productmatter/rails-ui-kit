@@ -134,6 +134,38 @@
   <% end %>
 </div>
 
+<%# Rows %>
+<h2 class="text-base font-semibold mb-3">The rows variant</h2>
+<p class="text-sm text-muted-foreground mb-3">
+  <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">variant: :rows</code> puts the choices in one bordered
+  box, a rule between rows, each row a 56px target that the whole row answers to. An optional quieter value from
+  <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">trailing_method:</code> sits at the row's inline-end and
+  describes its choice; a choice whose method returns <code class="text-xs bg-muted px-1 py-0.5 rounded font-mono">nil</code>
+  has none. Radios or checkboxes, with everything a list does.
+</p>
+<%
+  cadence = Struct.new(:id, :name, :next_one)
+  cadences = [cadence.new("on", "On", "Next one Thursday"), cadence.new("wait", "Wait 3 days", "Next one Sunday"),
+              cadence.new("off", "Off", nil)]
+  channel = Struct.new(:id, :name, :detail)
+  channels = [channel.new("email", "Email", "Every one"), channel.new("sms", "Text message", "The last one"),
+              channel.new("post", "Post", "Not available")]
+%>
+<div id="choices-rows-preview" class="rounded-lg border border-border bg-background grid gap-8 p-12 mb-8 sm:grid-cols-2">
+  <%= render Ui::FieldComponent.new(name: "reminders[cadence]") do |field| %>
+    <% field.with_label { "Reminders" } %>
+    <% field.with_control(Ui::ChoicesComponent, variant: :rows, collection: cadences, value_method: :id,
+                          text_method: :name, trailing_method: :next_one, checked: "on") %>
+  <% end %>
+
+  <%= render Ui::FieldComponent.new(name: "reminders[channels]") do |field| %>
+    <% field.with_label { "Send them by" } %>
+    <% field.with_control(Ui::ChoicesComponent, variant: :rows, multiple: true, collection: channels,
+                          value_method: :id, text_method: :name, trailing_method: :detail, checked: ["email"],
+                          disabled_values: ["post"]) %>
+  <% end %>
+</div>
+
 <%# Required %>
 <h2 class="text-base font-semibold mb-3">Required</h2>
 <p class="text-sm text-muted-foreground mb-3">
@@ -243,11 +275,12 @@
         ["required",            "Boolean",       "false",    "Radios: required on every radio. Checkboxes: the marker, the screen-reader hint and ui--choices' \"at least one\"."],
         ["disabled",            "Boolean",       "false",    "Renders <fieldset disabled>, so every input and hidden field is disabled and the attribute is left untouched."],
         ["form",                "String",        "nil",      "The id of a form elsewhere on the page; goes on every input and the hidden fields, as in Rails."],
-        ["variant",             "Symbol",        ":list",    "One of :list, :card, :segmented, :chips. A card is a bordered box with the indicator, an optional icon, and the text column. Segmented is one row of radio segments in a track (one choice only); chips are toggle chips, radios or checkboxes, with a mark and a count. Both hide the input and make the label the control."],
-        ["size",                "Symbol",        ":default", "One of :xs, :sm, :default, :lg, :xl, :\"2xl\". On :segmented and :chips it is Button's scale: a segmented track and each chip are one control height at that step. On :list and :card it is accepted so a form can give every control one size, and changes nothing: rows and cards are sized by their content with a 24px floor."],
+        ["variant",             "Symbol",        ":list",    "One of :list, :card, :segmented, :chips, :rows. A card is a bordered box with the indicator, an optional icon, and the text column. Segmented is one row of radio segments in a track (one choice only); chips are toggle chips, radios or checkboxes, with a mark and a count. Both hide the input and make the label the control. Rows are the list in one bordered box, a rule between rows, each 56px, with an optional trailing value."],
+        ["size",                "Symbol",        ":default", "One of :xs, :sm, :default, :lg, :xl, :\"2xl\". On :segmented and :chips it is Button's scale: a segmented track and each chip are one control height at that step. On :list, :card and :rows it is accepted so a form can give every control one size, and changes nothing: they are sized by their content."],
         ["description_method",  "Symbol/Proc",   "nil",      "A second line per choice. Needs collection:, since there is no object to call it on otherwise."],
         ["icon_method",         "Symbol/Proc",   "nil",      "Decorative HTML-safe markup per choice, aria-hidden. On a chip it is the leading mark — a state swatch, say. Needs collection: too."],
         ["count_method",        "Symbol/Proc",   "nil",      "variant: :chips only. A count per chip, shown at its inline-end and joined to its accessible name. Needs collection:."],
+        ["trailing_method",     "Symbol/Proc",   "nil",      "variant: :rows only. A quieter value at each row's inline-end (\"Next one Thursday\"), describing its choice; nil leaves the row without one. Needs collection:."],
         ["required_message",    "String",        "nil",      "Overrides rails_ui_kit.choices.required_message for this instance."],
         ["class",               "String",        "nil",      "Merged onto the fieldset — the caller always wins. This is where grid columns go."],
       ].each do |name, type, default, desc| %>

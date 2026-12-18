@@ -78,6 +78,12 @@ phone and desktop widths.
   `choices_variant`, `choices_layout`, `choices_turbo` and `choices_no_javascript`.
   Each new behaviour was proved to fail without its implementation: dropping the CSS swap,
   the accessibility flip, the carriers or the controller's derivation each turns its checks red.
+- **Built `variant: :rows` and `trailing_method:`** (§ Behavior, item 16, amended 2026-12-18), for
+  a product's Reminders panel: list's markup in one bordered box, a `first-of-type:` rule between
+  rows, 56px one-line rows, the ring on the row, and a trailing value that describes its input.
+  `choices_rows_test.rb` (unit) and `test/system/choices_rows_test.rb` (CR1–CR8) hold it; the
+  existing Choices tests ran unedited, and list, card, segmented and chips were rendered across
+  180 option combinations before and after the change and compared byte for byte (identical).
 
 ## In progress
 
